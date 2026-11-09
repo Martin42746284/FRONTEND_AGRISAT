@@ -1297,6 +1297,188 @@ body[data-filters="open"] .legend { left: 424px; }
 .shell--parcels .hdate > svg { background: transparent; color: #247748; }
 .shell--parcels .avatar { background: #e2f1e7; color: #175b3d; }
 .shell--parcels .avatar:hover { background: #d5ebdd; }
+
+/* Parcelles — composition inspirée de la maquette : bandeau agricole, filtres
+   verticaux et tableau prioritaire. Les styles restent limités à cette page. */
+.pageheader.pageheader--parcels {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 156px;
+  padding: 18px 184px 18px 98px;
+  overflow: hidden;
+  background: #f5faf5;
+  border-bottom: 1px solid rgba(202, 220, 207, .8);
+}
+.pageheader--parcels::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,.92) 0%, rgba(255,255,255,.82) 31%, rgba(255,255,255,.25) 66%, rgba(255,255,255,.08) 100%), url('/fond_parcelle.png') center 53% / cover no-repeat;
+  pointer-events: none;
+}
+.pageheader--parcels .pageheader__identity {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+}
+.pageheader--parcels .pageheader__identity > img {
+  display: block;
+  width: 204px;
+  height: auto;
+  max-height: 78px;
+  object-fit: contain;
+  flex: none;
+}
+.pageheader--parcels .pageheader__identity > div {
+  min-width: 0;
+  padding-left: 28px;
+  border-left: 2px solid #2d6541;
+}
+.pageheader--parcels .pageheader__identity h1 {
+  color: #15552f;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+.pageheader--parcels .pageheader__identity p {
+  margin: 8px 0 0;
+  color: #35485a;
+  font-size: 14px;
+  font-weight: 550;
+}
+.pageheader--parcels .pageheader__right {
+  position: absolute;
+  top: 14px;
+  right: 78px;
+  z-index: 1;
+}
+.page--parcels {
+  padding: 168px 14px 14px 82px;
+  gap: 0;
+  background: #f5f7f5;
+}
+.page--parcels::before { display: none; }
+.page--parcels .filters {
+  width: 280px;
+  height: 100%;
+  max-height: none;
+  margin: 0 16px 0 0;
+  padding: 0 14px 18px;
+  border: 1px solid #e0e9e1;
+  border-radius: 17px;
+  box-shadow: 0 5px 18px rgba(27, 73, 52, .09);
+  scrollbar-width: thin;
+}
+.page--parcels .filters__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -14px 8px;
+  padding: 13px 15px;
+  color: #fff;
+  background: linear-gradient(135deg, #287542, #15582f);
+  border-radius: 15px 15px 0 0;
+}
+.page--parcels .filters__head h2,
+.page--parcels .filters__head .link-btn { color: #fff; }
+.page--parcels .filters__head .link-btn { font-size: 11.5px; }
+.page--parcels .filters__head .link-btn:hover { color: #e3f3e7; }
+.page--parcels .filters section { padding: 9px 0; }
+.page--parcels .filters h3,
+.page--parcels .filters .field > span { color: #263d30; }
+.page--parcels .filters select,
+.page--parcels .filters input[type=number],
+.page--parcels .filters input[type=date] {
+  min-height: 36px;
+  border-radius: 11px;
+  border-color: #dce5dd;
+  background-color: #fff;
+}
+.page--parcels .content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 0 0;
+}
+.page--parcels .content__head {
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.page--parcels .content__head > div:first-child { display: none; }
+.page--parcels .content__head > .row { flex: 1; flex-wrap: nowrap; gap: 9px; }
+.page--parcels .content__head .search {
+  flex: 1 1 340px;
+  min-width: 180px;
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border-color: #e1e8e2;
+  box-shadow: 0 2px 8px rgba(27, 73, 52, .06);
+}
+.page--parcels .content__head .search input { min-width: 0; }
+.page--parcels .content__head .btn {
+  min-height: 40px;
+  border-radius: 11px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(27, 73, 52, .06);
+}
+.page--parcels .content__head .btn:not(.btn--danger) { color: #184d30; border-color: #dce8df; }
+.page--parcels .content__head .btn--danger { color: #b22f39; border-color: #f0d0d0; background: #fff8f8; }
+.page--parcels .tablewrap--page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid #e4e9e5;
+  border-radius: 17px;
+  box-shadow: 0 5px 18px rgba(30, 55, 39, .09);
+}
+.page--parcels .table { font-size: 13px; }
+.page--parcels .table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 12px;
+  color: #245c39;
+  background: #edf5ee;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.page--parcels .table td { padding: 11px 12px; border-color: #edf0ed; }
+.page--parcels .table--rows tbody tr:hover,
+.page--parcels .table tr.is-current { background: #f1f8f2; }
+.page--parcels .pager { flex: none; padding-top: 12px; }
+.shell--parcels .dock__item:hover { color: var(--brand-green-ink); }
+.shell--parcels .dock__item:hover > svg { background: var(--brand-green-soft); color: var(--brand-green); }
+.shell--parcels .dock__item.is-active { color: var(--brand-green); }
+.shell--parcels .dock__item.is-active > svg { background: linear-gradient(145deg, #31864c, #15582f); box-shadow: 0 3px 10px rgba(21, 88, 47, .24); }
+.shell--parcels .dock { z-index: 960; }
+@media (max-width: 1180px) {
+  .page--parcels .filters { width: 248px; }
+  .page--parcels .content__head { flex-wrap: wrap; }
+  .page--parcels .content__head > .row { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+  .pageheader.pageheader--parcels { height: 126px; padding: 14px 76px 14px 82px; }
+  .pageheader--parcels .pageheader__right { top: 14px; right: 68px; }
+  .pageheader--parcels .pageheader__identity { gap: 12px; }
+  .pageheader--parcels .pageheader__identity > img { width: 120px; }
+  .pageheader--parcels .pageheader__identity > div { padding-left: 12px; }
+  .pageheader--parcels .pageheader__identity h1 { font-size: 24px; }
+  .pageheader--parcels .pageheader__identity p { max-width: 210px; font-size: 11px; }
+  .page--parcels { padding: 138px 8px 8px; flex-direction: column; overflow: auto; }
+  .page--parcels .filters { width: 100%; height: auto; max-height: 34vh; margin: 0 0 10px; flex: none; }
+  .page--parcels .content { overflow: visible; }
+  .page--parcels .content__head > .row { flex-wrap: wrap; }
+  .page--parcels .tablewrap--page { flex: none; }
+}
 @media (max-width: 1180px) {
   .page--parcels .content { padding: 6px 0 0; }
   .page--parcels .content__head { align-items: flex-start; flex-wrap: wrap; }

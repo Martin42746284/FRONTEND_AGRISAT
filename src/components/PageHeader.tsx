@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Bell, CalendarDays, Layers, Map as MapIcon } from 'lucide-react';
 import { useApp } from '../store/useApp';
+import { useAggregate, useFinal } from '../store/selectors';
 import { fmtDate, fmtHa, fmtInt } from '../lib/format';
 
 const PAGES = ['/parcelles', '/analyses', '/modeles', '/administration'];
@@ -40,6 +41,12 @@ function TodayCard() {
   );
 }
 
+function ParcelsSummary() {
+  const views = useFinal();
+  const stats = useAggregate(views);
+  return <p>{fmtInt(stats.count)} parcelles · {fmtHa(stats.area)} avec les filtres actifs.</p>;
+}
+
 function Notifications() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -75,7 +82,7 @@ export default function PageHeader() {
           <img src="/logo_malto_sans_fond.png" alt="MALTO cartographie agricole" />
           <div>
             <h1>Parcelles</h1>
-            <p>Suivi et gestion de vos parcelles agricoles</p>
+            <ParcelsSummary />
           </div>
         </div>
       ) : <Stats />}

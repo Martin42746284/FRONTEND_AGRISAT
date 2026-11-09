@@ -1,0 +1,800 @@
+/* =========================================================================
+   STYLE DE LA PAGE PARCELLES (Conforme à la maquette Malto)
+   ========================================================================= */
+
+/* Conteneur principal de la page Parcelles :
+   padding-left de 92px pour préserver la barre de navigation verticale à gauche (68px + marges) */
+.parcels-page-mockup {
+  display: flex;
+  gap: 14px;
+  padding: 14px 18px 28px 92px;
+  min-height: 100vh;
+  background: #edf3ed;
+  box-sizing: border-box;
+  font-family: inherit;
+  color: #1e3d29;
+}
+
+/* -------------------------------------------------------------------------
+   COLONNE GAUCHE : Sidebar Filtres (236px)
+   ------------------------------------------------------------------------- */
+.parcels-sidebar-mockup {
+  width: 236px;
+  min-width: 236px;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #dce7dc;
+  box-shadow: 0 4px 18px rgba(20, 50, 35, 0.04);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: sticky;
+  top: 14px;
+  height: calc(100vh - 42px);
+  flex: none;
+  z-index: 10;
+}
+
+.parcels-sidebar__scroll {
+  padding: 12px 14px 0 14px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Logo Malto */
+.parcels-sidebar__logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0 6px 0;
+}
+
+.parcels-sidebar__logo img {
+  width: 100%;
+  max-width: 175px;
+  height: auto;
+  object-fit: contain;
+}
+
+/* Ruban vert Filtres + Réinitialiser */
+.parcels-sidebar__header {
+  background: #0c6a38;
+  background: linear-gradient(135deg, #0e733d 0%, #08552c 100%);
+  border-radius: 8px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 6px rgba(12, 106, 56, 0.2);
+}
+
+.parcels-sidebar__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffffff;
+  font-weight: 750;
+  font-size: 13px;
+}
+
+.parcels-sidebar__reset-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.parcels-sidebar__reset-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Groupes de filtres */
+.parcels-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 11px;
+}
+
+.parcels-filter-group__label {
+  font-size: 11px;
+  font-weight: 750;
+  color: #1e3d29;
+  letter-spacing: -0.01em;
+}
+
+/* Sélecteur personnalisé */
+.parcels-select-box {
+  position: relative;
+  width: 100%;
+  height: 35px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 8px;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease;
+}
+
+.parcels-select-box:hover {
+  border-color: #0c6a38;
+}
+
+.parcels-select-box__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #557563;
+  flex: none;
+}
+
+.parcels-select-box__text {
+  flex: 1;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: #1e3d29;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.parcels-select-box__chevron {
+  color: #557563;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.parcels-select-box select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.parcels-filter-hint {
+  font-size: 10px;
+  color: #637f70;
+  line-height: 1.35;
+  margin: 3px 0 0 0;
+}
+
+/* Liste des cultures */
+.parcels-cultures-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.parcels-culture-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: all 0.15s ease;
+}
+
+.parcels-culture-item:hover {
+  background: #f4f8f5;
+}
+
+.parcels-culture-item.is-selected {
+  background: #eef6f1;
+  border-color: #c8dfce;
+}
+
+.parcels-culture-item__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.parcels-culture-item__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.parcels-culture-item__name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1e3d29;
+  line-height: 1.2;
+}
+
+.parcels-culture-item__details {
+  font-size: 10px;
+  color: #6a8274;
+  line-height: 1.2;
+}
+
+/* Saison parcelle dans le périmètre (pills) */
+.parcels-perimeter-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.parcels-perimeter-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e3d29;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+
+.parcels-perimeter-pill:hover {
+  border-color: #0c7a3c;
+  background: #f8fbf9;
+}
+
+.parcels-perimeter-pill.is-active {
+  background: #eef7f1;
+  border-color: #0c7a3c;
+}
+
+.parcels-perimeter-pill__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* Bas de la sidebar avec motif et feuilles */
+.parcels-sidebar__bottom-art {
+  width: 100%;
+  height: 60px;
+  position: relative;
+  flex: none;
+  margin-top: auto;
+  overflow: hidden;
+  background: url('/dash_sidebar_bottom.jpg') center bottom / cover no-repeat;
+}
+
+.parcels-sidebar__leaves-art {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  width: 60px;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
+}
+
+/* -------------------------------------------------------------------------
+   COLONNE DROITE : Contenu principal
+   ------------------------------------------------------------------------- */
+.parcels-main-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* -------------------------------------------------------------------------
+   1. Grand Hero Banner (Champ de blé)
+   ------------------------------------------------------------------------- */
+.parcels-hero-banner {
+  position: relative;
+  width: 100%;
+  min-height: 106px;
+  border-radius: 18px;
+  border: 1px solid #d5e2d5;
+  background: url('/dash_hero_bg_clean.jpg') center bottom / cover no-repeat;
+  padding: 16px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(20, 50, 35, 0.04);
+}
+
+.parcels-hero-banner__left {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  z-index: 2;
+  min-width: 0;
+}
+
+.parcels-hero-banner__leaf-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-shadow: 0 2px 8px rgba(12, 106, 56, 0.15);
+  border: 1px solid rgba(220, 235, 222, 0.8);
+}
+
+.parcels-hero-banner__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.parcels-hero-banner__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  color: #0b2f1a;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.parcels-hero-banner__subtitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2b4f36;
+  line-height: 1.3;
+}
+
+.parcels-hero-banner__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+  flex: none;
+}
+
+/* Date Pill */
+.parcels-date-pill {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #dce7dc;
+  border-radius: 99px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #1e3d29;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Bell Button */
+.parcels-bell-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #dce7dc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: background 0.15s ease;
+}
+
+.parcels-bell-btn:hover {
+  background: #ffffff;
+}
+
+.parcels-bell-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #d32f2f;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #ffffff;
+}
+
+/* Avatar Circle */
+.parcels-avatar-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e8f5ec;
+  border: 1px solid #b8dec4;
+  color: #0c6a38;
+  font-size: 12px;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* -------------------------------------------------------------------------
+   2. Barre d'outils (Recherche, Tout sélectionner, Supprimer, Exporter)
+   ------------------------------------------------------------------------- */
+.parcels-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.parcels-search-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 12px;
+  padding: 0 14px;
+  box-shadow: 0 2px 6px rgba(20, 50, 35, 0.03);
+  box-sizing: border-box;
+  transition: border-color 0.15s ease;
+}
+
+.parcels-search-box:focus-within {
+  border-color: #0c7a3c;
+}
+
+.parcels-search-box input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: #1e3d29;
+  width: 100%;
+}
+
+.parcels-search-box input::placeholder {
+  color: #7b9485;
+}
+
+/* Boutons d'actions */
+.parcels-tool-btn {
+  height: 42px;
+  padding: 0 16px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #1e3d29;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(20, 50, 35, 0.03);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.parcels-tool-btn:hover:not(:disabled) {
+  background: #f7faf8;
+  border-color: #c4d7c7;
+}
+
+.parcels-tool-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.parcels-tool-btn--danger {
+  background: #fdf2f2;
+  border-color: #fad2d2;
+  color: #d32f2f;
+}
+
+.parcels-tool-btn--danger:hover:not(:disabled) {
+  background: #fee8e8;
+  border-color: #f7baba;
+  color: #b71c1c;
+}
+
+/* -------------------------------------------------------------------------
+   3. Carte Tableau (Table Card)
+   ------------------------------------------------------------------------- */
+.parcels-table-card {
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 18px;
+  box-shadow: 0 4px 18px rgba(20, 50, 35, 0.04);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.parcels-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.parcels-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12.5px;
+}
+
+.parcels-table thead {
+  background: #f0f5f0;
+}
+
+.parcels-table th {
+  padding: 13px 14px;
+  font-size: 12px;
+  font-weight: 750;
+  color: #1b452e;
+  border-bottom: 1px solid #e2ede5;
+  white-space: nowrap;
+}
+
+.parcels-table th.num {
+  text-align: right;
+}
+
+.parcels-th-btn {
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 750;
+  color: #1b452e;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font-family: inherit;
+}
+
+.parcels-th-btn:hover {
+  color: #0c7a3c;
+}
+
+.parcels-table tbody tr {
+  border-bottom: 1px solid #f0f4f1;
+  transition: background 0.12s ease;
+  cursor: pointer;
+}
+
+.parcels-table tbody tr:hover {
+  background: #f6fbf7;
+}
+
+.parcels-table tbody tr.is-selected-row {
+  background: #eef7f1;
+}
+
+.parcels-table td {
+  padding: 12px 14px;
+  vertical-align: middle;
+  color: #1e3d29;
+}
+
+.parcels-table td.num {
+  text-align: right;
+  font-weight: 700;
+  color: #163624;
+}
+
+/* Checkbox */
+.parcels-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  accent-color: #0c7a3c;
+  cursor: pointer;
+  display: block;
+}
+
+/* Identifiant */
+.parcels-cell-id {
+  font-weight: 750;
+  color: #0f2c1d;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+/* Commune */
+.parcels-cell-commune {
+  color: #385644;
+  font-weight: 550;
+  font-size: 12px;
+}
+
+/* Culture Swatch */
+.parcels-cell-culture {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
+  color: #2e4537;
+}
+
+.parcels-culture-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  flex: none;
+}
+
+/* Confiance Progress Bar */
+.parcels-cell-conf {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 110px;
+}
+
+.parcels-conf-bar {
+  flex: 1;
+  height: 5px;
+  background: #e8edea;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.parcels-conf-bar__fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+.parcels-conf-pct {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #4b6354;
+  min-width: 32px;
+}
+
+/* Statut Pill Badges */
+.parcels-status-pill {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.parcels-status-pill--uncertain {
+  background: #fef3e2;
+  color: #c27613;
+}
+
+.parcels-status-pill--confirmed {
+  background: #e8f5ec;
+  color: #0c7a3c;
+}
+
+.parcels-status-pill--rejected {
+  background: #feecec;
+  color: #d32f2f;
+}
+
+/* Traité le */
+.parcels-cell-date {
+  color: #385644;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Voir sur la carte */
+.parcels-link-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0c7a3c;
+  font-weight: 650;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.parcels-link-map:hover {
+  background: #eaf4ed;
+  text-decoration: underline;
+}
+
+/* -------------------------------------------------------------------------
+   4. Pagination Bar (Pager)
+   ------------------------------------------------------------------------- */
+.parcels-pager {
+  padding: 12px 18px;
+  border-top: 1px solid #edf4ee;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  font-size: 12px;
+  color: #5a7566;
+  background: #fafcfa;
+}
+
+.parcels-pager-btn {
+  padding: 5px 14px;
+  background: #ffffff;
+  border: 1px solid #dce7dc;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #1e3d29;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.parcels-pager-btn:hover:not(:disabled) {
+  background: #f0f6f2;
+  border-color: #c4d7c7;
+}
+
+.parcels-pager-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* -------------------------------------------------------------------------
+   5. Responsive
+   ------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .parcels-page-mockup {
+    flex-direction: column;
+    padding: 12px 12px 84px 12px;
+  }
+  .parcels-sidebar-mockup {
+    width: 100%;
+    min-width: 0;
+    position: static;
+    height: auto;
+    max-height: none;
+  }
+  .parcels-toolbar {
+    flex-wrap: wrap;
+  }
+}

@@ -94,7 +94,7 @@ export default function Parcels() {
   );
 
   return (
-    <div className="page page--cols">
+    <div className="page page--cols page--parcels">
       <FiltersPanel withCultures />
       <div className="content">
         <div className="content__head">
