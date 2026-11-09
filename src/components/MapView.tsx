@@ -628,10 +628,11 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
           return;
         }
         if (state.borneDraft) return;
-        // La fiche de la parcelle enregistrée s'ouvre dès que celle-ci affiche
-        // déjà la culture détectée (données relues en base, donc à jour).
+        // Dès qu'une ligne correspondante existe dans Malto, sa fiche enregistrée
+        // fait foi ; JECAM-VHR décrit la provenance du contour, pas son stockage.
         const stored = parcelForCandidate(candidate, [...latest.current.parcels.values()]);
-        if (stored && parcelShowsCandidateCulture(stored, candidate, state.filters.seasonId)) {
+        if (stored) {
+          state.selectAutomaticParcel(null);
           state.select(stored.id);
           return;
         }

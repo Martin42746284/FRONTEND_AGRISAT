@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Search, Trash2 } from 'lucide-react';
 import { useApp } from '../store/useApp';
 import { useAggregate, useFinal } from '../store/selectors';
 import { CULTURE_BY_ID, ROLES } from '../data/constants';
-import { fmtDate, fmtHa, fmtInt, fmtPct, shortId } from '../lib/format';
+import { fmtAre, fmtDate, fmtInt, fmtPct, shortId } from '../lib/format';
 import { bboxOf } from '../lib/geometry';
 import FiltersPanel from '../components/FiltersPanel';
 import ExportMenu from '../components/ExportMenu';
@@ -98,7 +98,7 @@ export default function Parcels() {
       <FiltersPanel withCultures />
       <div className="content">
         <div className="content__head">
-          <div><h1>Parcelles</h1><p className="muted">{fmtInt(agg.count)} parcelles · {fmtHa(agg.area)} avec les filtres actifs.</p></div>
+          <div><h1>Parcelles</h1><p className="muted">{fmtInt(agg.count)} parcelles · {fmtAre(agg.area)} avec les filtres actifs.</p></div>
           <div className="row">
             <label className="search"><Search size={14} /><input value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="Identifiant (ex. PC-ATB)" aria-label="Rechercher un identifiant" /></label>
             {canDelete && (
@@ -125,7 +125,7 @@ export default function Parcels() {
                       <input type="checkbox" checked={allPicked} onChange={toggleAll} aria-label="Sélectionner toutes les parcelles" />
                     </th>
                   )}
-                  {th('id', 'Identifiant')}{th('commune', 'Commune')}{th('area', 'Superficie', true)}{th('culture', 'Culture')}{th('conf', 'Confiance')}{th('status', 'Statut')}{th('date', 'Traitée le')}<th />
+                  {th('id', 'Identifiant')}{th('commune', 'Commune')}{th('area', 'Superficie (a)', true)}{th('culture', 'Culture')}{th('conf', 'Confiance')}{th('status', 'Statut')}{th('date', 'Traitée le')}<th />
                 </tr></thead>
                 <tbody>
                   {slice.map(({ p, r }) => (
@@ -139,7 +139,7 @@ export default function Parcels() {
                       )}
                       <td><b title={p.id}>{shortId(p.id)}</b></td>
                       <td>{cname[p.communeId]}</td>
-                      <td className="num">{fmtHa(p.areaHa)}</td>
+                      <td className="num">{fmtAre(p.areaHa)}</td>
                       <td><Swatch color={colors[r.culture]} /> {CULTURE_BY_ID[r.culture].label}</td>
                       <td className="conf-cell"><ConfidenceBar value={r.confidence} threshold={threshold} /><span>{fmtPct(r.confidence)}</span></td>
                       <td><StatusBadge status={r.status} /></td>

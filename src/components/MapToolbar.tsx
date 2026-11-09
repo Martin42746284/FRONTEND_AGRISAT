@@ -14,7 +14,7 @@ import {
 } from '../api/services';
 import { maltoToFrontend, type MaltoParcel } from '../api/maltoAdapter';
 import { parcelsForAnalysis, toTracedParcelInput } from '../lib/analysis-parcels';
-import { candidateCulture, parcelForCandidate, parcelShowsCandidateCulture } from '../lib/candidate-parcel';
+import { candidateCulture, parcelForCandidate } from '../lib/candidate-parcel';
 import { runBatchesWithRetry } from '../lib/detect-queue';
 import type { AnalysisParcel } from '../types';
 
@@ -606,8 +606,7 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
       const loadError = useApp.getState().loadError;
       setAutoSearchStep(97, 'Mise à jour de la carte et des fiches détaillées…');
 
-      // La fiche ouverte est celle de la ligne réellement relue en base : elle
-      // porte la culture, la confiance et la couleur officielles de l'application.
+      // La fiche ouverte est la ligne Malto relue en base quand elle existe.
       const freshParcels = useApp.getState().parcels;
       const preferred = merged.parcels
         .map((candidate) => ({ candidate, parcel: parcelForCandidate(candidate, freshParcels) }))
@@ -616,14 +615,10 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
           .map((candidate) => ({ candidate, parcel: parcelForCandidate(candidate, freshParcels) }))
           .find((entry) => entry.parcel);
       if (preferred?.parcel) {
-        selectAutomaticParcel(preferred.candidate.id);
-        // Une seule fiche ouverte : celle de la parcelle relue en base quand elle
-        // affiche déjà le résultat, sinon les détails du résultat automatique.
-        useApp.getState().select(
-          parcelShowsCandidateCulture(preferred.parcel, preferred.candidate, seasonId)
-            ? preferred.parcel.id
-            : null,
-        );
+        // JECAM-VHR décrit le contour utilisé pour l'analyse : l'enregistrement
+        // Malto reste la source de vérité pour la fiche.
+        selectAutomaticParcel(null);
+        useApp.getState().select(preferred.parcel.id);
         flyTo({
           center: preferred.parcel.centroid,
           zoom: Math.max(useApp.getState().mapZoom, 17),
@@ -641,7 +636,7 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
       }
       toast(
         `${merged.candidates_found} candidat(s) traité(s) — ${barley} avec orge détectée.`
-          + (failed ? ` ${failed} parcelle(s) sans résultat (analyse satellite indisponible).` : '')
+          + (failed ? ` ${failed} parcelle(s) sans résultat ou non enregistrée(s) dans Malto.` : '')
           + (failedParcels ? ` ${failedParcels} parcelle(s) non traitées (lots en échec).` : '')
           + (loadError ? ' Synchronisation avec la base incomplète.' : ' Parcelles, cultures et fiches actualisées.'),
         loadError ? 'warn' : barley ? 'ok' : 'info',
@@ -963,13 +958,9 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
                   const analysis = candidate.analysis;
                   const culture = automaticCulture(candidate);
                   const matchedParcel = parcelForCandidate(candidate, parcels);
-                  // Fiche relue en base à jour de ce résultat : elle fait foi.
-                  // Sinon (résultat en cours d'enregistrement) l'analyse du
-                  // candidat reste l'information la plus récente.
-                  const refreshedParcel = matchedParcel
-                    && parcelShowsCandidateCulture(matchedParcel, candidate, seasonId)
-                    ? matchedParcel
-                    : null;
+                  // Dès qu'une ligne correspondante existe dans Malto, ouvrir
+                  // cette fiche plutôt que l'aperçu du candidat JECAM-VHR.
+                  const refreshedParcel = matchedParcel;
                   const isSelected = selectedAutomaticParcelId === candidate.id
                     || (!!matchedParcel && selectedId === matchedParcel.id);
                   return (
@@ -978,27 +969,26 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
                         selectAutomaticParcel(null);
                         return;
                       }
-                      selectAutomaticParcel(candidate.id);
                       if (refreshedParcel) {
-                        // Fiche réelle relue en base : culture et couleur officielles.
+                        selectAutomaticParcel(null);
                         useApp.getState().select(refreshedParcel.id);
                         flyTo({
                           center: refreshedParcel.centroid,
                           zoom: Math.max(useApp.getState().mapZoom, 17),
                         });
                       } else {
-                        // Détails de l'analyse (plus récents que la fiche en base).
+                        // Aucun enregistrement Malto correspondant : garder
+                        // l'aperçu d'analyse, clairement identifié comme tel.
+                        selectAutomaticParcel(candidate.id);
                         useApp.getState().select(null);
                         flyTo({
-                          center: matchedParcel
-                            ? matchedParcel.centroid
-                            : [candidate.center.lat, candidate.center.lng],
+                          center: [candidate.center.lat, candidate.center.lng],
                           zoom: Math.max(useApp.getState().mapZoom, 17),
                         });
                       }
                     }}>
                       <span className="autosearch__dot" style={{ background: colors[culture.id] }} />
-                      <span><strong>{culture.label}</strong><small>{withoutToolName(analysis?.verdict ?? candidate.analysis_error ?? candidate.tags.source ?? candidate.id)}</small></span>
+                      <span><strong>{culture.label}</strong><small>{matchedParcel ? 'Enregistrée dans Malto' : withoutToolName(analysis?.verdict ?? candidate.analysis_error ?? candidate.tags.source ?? candidate.id)}</small></span>
                       {analysis?.confidence != null && <em>{Math.round(analysis.confidence)}%</em>}
                     </button>
                   );
@@ -1070,10 +1060,9 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
         {selectedAutomaticParcelId && automaticDetection && (() => {
           const candidate = automaticDetection.parcels.find((parcel) => parcel.id === selectedAutomaticParcelId);
           if (!candidate) return null;
-          // Une ligne correspondante a été relue en base et affiche déjà ce
-          // résultat : c'est la fiche réelle de la parcelle qui s'affiche, avec
-          // sa culture et sa couleur.
-          if (parcelShowsCandidateCulture(parcelForCandidate(candidate, parcels), candidate, seasonId)) {
+          // Toute correspondance est une parcelle enregistrée dans Malto ; son
+          // panneau de détails remplace l'aperçu temporaire du candidat.
+          if (parcelForCandidate(candidate, parcels)) {
             return null;
           }
           const result = candidate.analysis;
@@ -1088,7 +1077,7 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
           return (
             <aside className="automatic-parcel-drawer glass" aria-label="Détails de l’analyse de la parcelle">
               <header className="automatic-parcel-drawer__head">
-                <div><h2>{culture.label}</h2><p title={candidate.id}>{shortId(candidate.id)} · {withoutToolName(candidate.tags.source ?? 'détection automatique')}</p></div>
+                <div><h2>{culture.label}</h2><p title={candidate.id}>{shortId(candidate.id)} · {candidate.tags.source === 'jecam-vhr' ? 'Contour JECAM-VHR' : withoutToolName(candidate.tags.source ?? 'détection automatique')} · aperçu non enregistré dans Malto</p></div>
                 <button className="icon-btn" onClick={() => selectAutomaticParcel(null)} aria-label="Fermer les détails"><X size={18} /></button>
               </header>
               <div className="automatic-parcel-drawer__body">

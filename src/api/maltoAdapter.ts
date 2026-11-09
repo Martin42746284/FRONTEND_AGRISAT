@@ -213,6 +213,13 @@ function kmlImportedFrom(p: MaltoParcel): boolean {
   return /import\s+kml/i.test(p.notes ?? '');
 }
 
+/** Culture blé du KML Tritriva avant exécution de son classement automatique. */
+function isUnanalyzedTritrivaWheat(p: MaltoParcel): boolean {
+  return /import\s+kml\s+[—–-]\s*tritriva_project\.kml\s+[—–-]/i.test(p.notes ?? '')
+    && kmlCultureFromNotes(p.notes) === 'ble'
+    && !/Classement automatique KML — blé confirmé par règle métier\./i.test(p.notes ?? '')
+}
+
 /** Libellés de « culture déclarée » qui ne décrivent pas une culture réelle. */
 const EMPTY_CULTURE_LABELS = new Set(['', 'inconnue', 'inconnu', 'unknown', 'non déterminé', 'non determine', 'n/a']);
 
@@ -229,6 +236,7 @@ const EMPTY_CULTURE_LABELS = new Set(['', 'inconnue', 'inconnu', 'unknown', 'non
  * `notes` ; leur fiche apparaîtra quand l'analyse les classera « Autre culture ».
  */
 export function mapCultureDetail(p: MaltoParcel): CultureDetail | undefined {
+  if (isUnanalyzedTritrivaWheat(p)) return undefined;
   const detected = p.culture_detected?.trim() || null;
   const declared = kmlImportedFrom(p) ? null : p.culture_declared?.trim() || null;
   const declaredCulture = declared && !EMPTY_CULTURE_LABELS.has(declared.toLowerCase()) ? declared : null;
@@ -290,21 +298,22 @@ export function maltoToFrontend(parcels: MaltoParcel[], zones?: MaltoZoneInfo): 
           : avgPoint(coords);
 
       const season = mapSeason(p.saison);
-      const detected = (p.culture_detected ?? '').trim();
+      const pendingTritrivaWheat = isUnanalyzedTritrivaWheat(p);
+      const detected = pendingTritrivaWheat ? '' : (p.culture_detected ?? '').trim();
       const verdict = (p.verdict ?? '').toLowerCase();
       // La classe *analysée* fait foi : libellé (« Orge », « Autre culture », « Riz »)
       // ou identifiant (`sol_nu`, `pomme_de_terre`). Le classifieur binaire ne sert
       // que lorsque la valeur stockée est l'ancien statut « Non-orge ». Une culture
       // seulement déclarée (repère KML) n'est pas un résultat : la parcelle reste
       // « inconnue » tant que le modèle ne l'a pas analysée.
-      const culture: CultureId =
+      const culture: CultureId = pendingTritrivaWheat ? 'inconnue' :
         knownCulture(detected)
         ?? (detected
           ? (isNonOrge(p) ? 'autre' : 'orge')
           : verdict.includes('non-orge') || verdict.includes('non orge')
             ? 'autre'
             : 'inconnue');
-      const conf = mapConfidence(p);
+      const conf = pendingTritrivaWheat ? 0 : mapConfidence(p);
       const processedAt = p.created_at || new Date().toISOString();
 
       const result: CropResult = {
@@ -344,7 +353,7 @@ export function maltoToFrontend(parcels: MaltoParcel[], zones?: MaltoZoneInfo): 
         dataSource: p.data_source ?? undefined,
         kmlImported: kmlImportedFrom(p),
         kmlCulture: kmlCultureFromNotes(p.notes),
-        cultureDetail: mapCultureDetail(p),
+        cultureDetail: pendingTritrivaWheat ? undefined : mapCultureDetail(p),
         rejected: false,
       };
     });

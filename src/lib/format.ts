@@ -4,6 +4,8 @@ const nf2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFr
 
 export const fmtInt = (n: number) => nf0.format(n);
 export const fmtHa = (n: number) => (n >= 100 ? nf0.format(n) : n >= 10 ? nf1.format(n) : nf2.format(n)) + ' ha';
+/** Affiche une superficie stockée en hectares en ares (1 ha = 100 a). */
+export const fmtAre = (ha: number) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(ha * 100)} a`;
 export const fmtPct = (n: number) => nf0.format(n * 100) + ' %';
 
 export function fmtDate(iso: string | null | undefined, withTime = false): string {

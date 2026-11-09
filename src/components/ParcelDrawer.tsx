@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../store/useApp';
 import { CULTURES, CULTURE_BY_ID, ROLES, SEASONS, SEASON_BY_ID } from '../data/constants';
-import { fmtDate, fmtHa, fmtPct, shortId, withoutToolName } from '../lib/format';
+import { fmtAre, fmtDate, fmtPct, shortId, withoutToolName } from '../lib/format';
 import { isUncertain } from '../lib/filter';
 import { ringAreaHa } from '../lib/geometry';
 import { splitParcelByCut } from '../lib/polygon-split';
@@ -296,7 +296,7 @@ const launchAllowed = canLaunch !== false;
           <p className="hint">Déplacez les points sur la carte, puis validez.</p>
           <dl className="kv">
             <dt>Superficie après modification</dt>
-            <dd className="big">{fmtHa(ringAreaHa(editingCoords))}</dd>
+            <dd className="big">{fmtAre(ringAreaHa(editingCoords))}</dd>
           </dl>
           <div className="actions">
             <button className="btn btn--primary" onClick={saveEditParcel}><Check size={14} /> Valider le contour</button>
@@ -325,7 +325,7 @@ const launchAllowed = canLaunch !== false;
           {splitParts ? (
             <dl className="kv">
               <dt>Parties obtenues</dt>
-              <dd className="big">{splitParts.map((part) => fmtHa(ringAreaHa(part))).join(' + ')}</dd>
+              <dd className="big">{splitParts.map((part) => fmtAre(ringAreaHa(part))).join(' + ')}</dd>
             </dl>
           ) : splitError ? (
             <p className="note note--warn">{splitError}</p>
@@ -360,7 +360,7 @@ const launchAllowed = canLaunch !== false;
         <div className="drawer__top" aria-label="Aperçu de la parcelle">
           <Shape p={p} color={hasCulture && cultureId ? colors[cultureId] : colors.inconnue} />
           <dl className="kv">
-            <dt>Superficie</dt><dd className="big">{fmtHa(p.areaHa)}</dd>
+            <dt>Superficie</dt><dd className="big">{fmtAre(p.areaHa)}</dd>
             {r && <><dt>Statut</dt><dd><StatusBadge status={r.status} /></dd></>}
           </dl>
         </div>
