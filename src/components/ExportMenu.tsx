@@ -6,7 +6,7 @@ import { api } from '../api/services';
 import { download, openReport, toCSV, toGeoJSON } from '../lib/exporters';
 import { SEASON_BY_ID, ROLES, CULTURE_BY_ID } from '../data/constants';
 
-export default function ExportMenu({ glass }: { glass?: boolean }) {
+export default function ExportMenu({ glass, buttonClassName }: { glass?: boolean; buttonClassName?: string }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -57,7 +57,7 @@ export default function ExportMenu({ glass }: { glass?: boolean }) {
 
   return (
     <div className="menu" ref={ref}>
-      <button className={`btn ${glass ? 'fab glass' : ''}`} onClick={() => setOpen(!open)} disabled={!!busy} aria-haspopup="menu" aria-expanded={open}>
+      <button className={buttonClassName || `btn ${glass ? 'fab glass' : ''}`} onClick={() => setOpen(!open)} disabled={!!busy} aria-haspopup="menu" aria-expanded={open}>
         <Download size={14} /> {busy ? 'Préparation…' : 'Exporter'}
       </button>
       {open && (

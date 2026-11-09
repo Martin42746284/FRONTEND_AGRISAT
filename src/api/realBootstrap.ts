@@ -113,6 +113,9 @@ function assignZones(parcels: Parcel[], regions: Region[], communes: Commune[]):
  */
 const PARCELLES_TIMEOUT_MS = 120_000;
 
+/** Import KML à masquer dans le projet sans supprimer les lignes de la base. */
+const HIDDEN_KML_SOURCE = /import\s+kml\s+[—–-]\s*tritriva_project\.kml\s+[—–-]/i;
+
 /** Bootstrap réel : parcelles Malto enregistrées en base + zones dérivées + comptes vides. */
 export async function bootstrapReal(): Promise<BootstrapDb> {
   if (!maltoConfigured()) {
@@ -122,12 +125,13 @@ export async function bootstrapReal(): Promise<BootstrapDb> {
 
   // 1) Parcelles classifiées enregistrées dans la base de données Malto.
   // Les lignes « Tracé automatique supprimé » sont des marqueurs de suppression,
-  // pas des parcelles : on les retire de la carte et on les renvoie séparément
-  // pour que le traçage automatique ne les réaffiche pas.
+  // pas des parcelles : on les renvoie séparément pour que le traçage automatique
+  // ne les réaffiche pas. Les lignes importées de Tritriva sont exclues du projet.
   const rows = await request<MaltoParcel[]>('/api/parcelles', {}, PARCELLES_TIMEOUT_MS);
   const kept: MaltoParcel[] = [];
   const rejectedParcels: RejectedParcel[] = [];
   for (const row of rows) {
+    if (HIDDEN_KML_SOURCE.test(row.notes ?? '')) continue;
     if (row.data_source !== REJECTED_PARCEL_SOURCE) {
       kept.push(row);
       continue;

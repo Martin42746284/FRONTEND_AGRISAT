@@ -4,7 +4,7 @@ import { Bell, CalendarDays, Layers, Map as MapIcon } from 'lucide-react';
 import { useApp } from '../store/useApp';
 import { fmtDate, fmtHa, fmtInt } from '../lib/format';
 
-const PAGES = ['/tableau-de-bord', '/parcelles', '/analyses', '/modeles', '/administration'];
+const PAGES = ['/parcelles', '/analyses', '/modeles', '/administration'];
 
 function useOutside(ref: React.RefObject<HTMLElement>, close: () => void) {
   useEffect(() => {
