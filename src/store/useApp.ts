@@ -6,20 +6,20 @@ import type {
 } from '../types';
 import { AREA_MAX, CULTURE_BY_ID, DEFAULT_COLORS, DEFAULT_SEASON, PIPELINE_STEPS, CURRENT_MODEL, ROLES } from '../data/constants';
 import {
-  api, maltoConfigured, type AnalyzeSimpleFeature, type AutomaticDetectionResult, type AuditEntryCreate,
+  api, maltoConfigured, type AutomaticDetectionResult, type AuditEntryCreate,
   type CreateMaltoParcelPayload, type ParcelUpdate,
 } from '../api/services';
-import { maltoToFrontend, maltoVhrToFrontend, type MaltoParcel, type MaltoVhrFeature } from '../api/maltoAdapter';
+import { maltoToFrontend, type MaltoParcel } from '../api/maltoAdapter';
 import { centroidOf, isDuplicateVhrParcel, isSameParcelFootprint, pointInPolygon, ringAreaHa } from '../lib/geometry';
 import {
-  analyzedParcelIds, cultureCountsForAnalysis, isAnalyzedParcel, parcelIdsOfAnalysis,
-  parcelsForAnalysis, pendingCultureParcelsForAnalysis, toTracedParcelInput,
+  cultureCountsForAnalysis, isAnalyzedParcel, parcelIdsOfAnalysis,
+  parcelsForAnalysis, pendingCultureParcelsForAnalysis,
 } from '../lib/analysis-parcels';
 import { correctionText, withCorrectedClass } from '../lib/culture-sync';
 import { captureThumbnail } from '../lib/capture-image';
 import { statusFromConfidence } from '../lib/parcel-status';
 import {
-  isExplicitParcel, isManualParcel, REJECTED_PARCEL_SOURCE, SPLIT_PARCEL_SOURCE,
+  isExplicitParcel, REJECTED_PARCEL_SOURCE, SPLIT_PARCEL_SOURCE,
 } from '../lib/parcel-sources';
 import { snapToRing, splitParcelByCut } from '../lib/polygon-split';
 import {
@@ -40,7 +40,7 @@ export interface Toast { id: number; msg: string; tone: 'ok' | 'info' | 'warn' |
  * assemble ensuite des tuiles de 20 m sur ~100 m autour du centre.
  */
 export const DEFAULT_MAP_CENTER: LatLng = [-19.848219, 47.011882];
-export const DEFAULT_MAP_ZOOM = 21;
+export const DEFAULT_MAP_ZOOM = 22;
 
 /** Zone couverte par la dernière capture Gemini (rectangle affiché sur la carte). */
 export interface GeminiCaptureArea {
@@ -1100,7 +1100,7 @@ export const useApp = create<State>()(
             lng: parcel.centroid[1],
             zoom: 17,
             polygon: parcel.coords.map(([lat, lng]) => ({ lat, lng })),
-            parcelId: isDatabaseParcelId(parcel.id) ? parcel.id : null,
+            parcelId: parcel.registeredInMalto || isDatabaseParcelId(parcel.id) ? parcel.id : null,
             force: options?.force ?? false,
           }, options?.signal);
 
@@ -1260,57 +1260,58 @@ export const useApp = create<State>()(
         }
         set({ analyses: [base, ...s.analyses] });
         get().logAudit('Lancement d’analyse', `${zoneLabel} · ${seasonId}`);
-        if (api && 'analyzeSimple' in api) {
+        if (maltoConfigured()) {
           try {
-            if (maltoConfigured()) {
-              const center = pickCenter(s, { zoneLabel, regionId, communeId, zone });
-              const radiusM = pickRadiusM({ zone, center });
-              void runMaltoPipeline(id, center, radiusM, seasonId, zone ?? null).then((res) => {
-                const warns = res.warnings;
-                const ended = new Date().toISOString();
-                set((st) => ({
-                  analyses: st.analyses.map((x) =>
-                    x.id === id ? {
-                      ...x,
-                      status: warns.length ? 'terminee_avertissements' : 'terminee',
-                      progress: 100,
-                      startedAt: x.startedAt ?? now,
-                      finishedAt: ended,
-                      pipelineVersion: 'Malto · tracé JECAM-VHR + RF orge',
-                      scenes: res.scenes,
-                      warnings: warns,
-                      parcelCount: res.parcelCount,
-                      areaHa: res.areaHa,
-                      logs: [...x.logs, { at: ended, level: 'info' as const, msg: 'Pipeline Malto terminé — tracé automatique + classification orge (modèles existants).' }],
-                    } : x),
-                }));
-                get().toast(
-                  `Analyse ${id} terminée (Malto) : ${res.tracedCount} contour(s) automatique(s), `
-                  + `${res.manualCount} parcelle(s) manuelle(s), ${res.barleyCount} orge.`,
-                  'ok',
-                );
-              }).catch((err) => {
-                const ended = new Date().toISOString();
-                set((st) => ({
-                  analyses: st.analyses.map((x) =>
-                    x.id === id ? {
-                      ...x,
-                      status: 'echec',
-                      progress: 100,
-                      startedAt: x.startedAt ?? now,
-                      finishedAt: ended,
-                      error: err instanceof Error ? err.message : String(err),
-                      logs: [...x.logs, { at: ended, level: 'warn' as const, msg: 'Appel Malto échoué — repli sur simulation.' }],
-                    } : x),
-                }));
-                setTimeout(() => runSimulation(id, inScope.length, inScope.reduce((t, p) => t + p.areaHa, 0), true), 400);
-              });
+            const center = pickCenter(s, { zoneLabel, regionId, communeId, zone });
+            const radiusM = pickRadiusM({ zone, center });
+            void runMaltoPipeline(id, center, radiusM, seasonId, zone ?? null).then((res) => {
+              const warns = res.warnings;
+              const ended = new Date().toISOString();
               set((st) => ({
                 analyses: st.analyses.map((x) =>
-                  x.id === id ? { ...x, status: 'en_cours', startedAt: now, pipelineVersion: 'Malto /api/analyze (modèles IA réels)' } : x),
+                  x.id === id ? {
+                    ...x,
+                    status: warns.length ? 'terminee_avertissements' : 'terminee',
+                    progress: 100,
+                    startedAt: x.startedAt ?? now,
+                    finishedAt: ended,
+                    pipelineVersion: 'Malto · analyse des parcelles enregistrées',
+                    scenes: res.analyzedCount,
+                    warnings: warns,
+                    parcelCount: res.parcelCount,
+                    areaHa: res.areaHa,
+                    logs: [...x.logs, {
+                      at: ended,
+                      level: warns.length ? 'warn' as const : 'info' as const,
+                      msg: 'Analyse terminée sur les géométries Malto existantes — aucun contour JECAM créé.',
+                    }],
+                  } : x),
               }));
-              return base;
-            }
+              get().toast(
+                `Analyse ${id} terminée : ${res.analyzedCount} parcelle(s) analysée(s), `
+                + `${res.failedCount} en échec, ${res.barleyCount} classée(s) orge.`,
+                warns.length ? 'warn' : 'ok',
+              );
+            }).catch((err) => {
+              const ended = new Date().toISOString();
+              set((st) => ({
+                analyses: st.analyses.map((x) =>
+                  x.id === id ? {
+                    ...x,
+                    status: 'echec',
+                    progress: 100,
+                    startedAt: x.startedAt ?? now,
+                    finishedAt: ended,
+                    error: err instanceof Error ? err.message : String(err),
+                    logs: [...x.logs, { at: ended, level: 'warn' as const, msg: 'Analyse Malto des parcelles existantes échouée.' }],
+                  } : x),
+              }));
+            });
+            set((st) => ({
+              analyses: st.analyses.map((x) =>
+                x.id === id ? { ...x, status: 'en_cours', startedAt: now, pipelineVersion: 'Malto · analyse des parcelles enregistrées' } : x),
+            }));
+            return base;
           } catch (e) {
             // Préparation de l'appel Malto impossible (ex. données de périmètre incomplètes) :
             // on journalise puis on laisse le repli simulation ci-dessous.
@@ -1662,24 +1663,14 @@ function pickRadiusM(ctx: { zone?: LatLng[] | null; center: LatLng }): number {
 /** Résultat du pipeline Malto (tracé + classification orge). */
 interface MaltoPipelineResult {
   warnings: string[];
-  scenes: number;
-  tracedCount: number;
-  /** Parcelles dessinées à la main incluses dans la classification. */
-  manualCount: number;
+  analyzedCount: number;
+  failedCount: number;
   barleyCount: number;
   parcelCount: number;
   areaHa: number;
 }
 
-/**
- * Pipeline complet reprenant la méthode du frontend Malto :
- *  1) tracé automatique des parcelles — POST /api/zone-parcels (modèle VHR
- *     Delineate Anything JECAM) ;
- *  2) classification orge / autre culture — POST /api/analyze avec `traced_parcels`
- *     (classifieur RF Sentinel-2 appliqué aux contours tracés).
- * Les parcelles tracées sont ajoutées au store (déduplication par id) puis
- * classées (culture orge + confiance) lorsque le backend les confirme.
- */
+/** Analyse les lignes Malto déjà enregistrées, sans retracer ni créer de contour. */
 async function runMaltoPipeline(
   id: string,
   center: LatLng,
@@ -1695,152 +1686,62 @@ async function runMaltoPipeline(
         a.id === id ? { ...a, logs: [...a.logs, { at: stamp(), level, msg }] } : a),
     }));
 
-  // 1) Tracé automatique des parcelles (JECAM-VHR) autour du centre du périmètre.
-  patchLog('Tracé automatique des parcelles (modèle VHR JECAM)…');
-  let traced: Parcel[] = [];
-  try {
-    const traceRadius = Math.min(1000, Math.max(200, radiusM)); // plafond du service de tracage
-    const zp = await api.zoneParcels({ latitude: center[0], longitude: center[1], radius_m: traceRadius });
-    const features = (zp.geojson?.features ?? []) as MaltoVhrFeature[];
-    const st = getState();
-    traced = maltoVhrToFrontend(features, { regions: st.regions, communes: st.communes })
-      .map((p) => ({
-        ...p,
-        results: { ...p.results, [seasonId]: { ...p.results[DEFAULT_SEASON], seasonId } },
-      }))
-      // Un contour supprimé par l'utilisateur ne revient ni sur la carte ni dans l'analyse.
-      .filter((p) => !isRejectedParcel(p, st.rejectedParcels));
-    if (traced.length) {
-      const existing = new Set(st.parcels.map((p) => p.id));
-      const added = traced.filter((p) => !existing.has(p.id));
-      setState((s2) => ({ parcels: [...s2.parcels, ...added] }));
-      patchLog(
-        added.length === 0
-          ? `${traced.length} contours tracés (${traceRadius} m) — tous déjà présents. ` +
-            'Le service de tracage sert actuellement sa base précalculée quel que soit le lieu ; ' +
-            'une remesure côté service VHR est nécessaire pour obtenir de nouveaux contours.'
-          : `${traced.length} contours tracés (${traceRadius} m), dont ${added.length} nouvelles parcelles.`,
-      );
-    } else {
-      patchLog('Aucune parcelle tracée dans ce rayon (image ou service de tracage indisponible).', 'warn');
-    }
-  } catch (err) {
-    patchLog(`Tracé automatique indisponible : ${err instanceof Error ? err.message : String(err)}`, 'warn');
-  }
-
-  // 2) Classification orge / autre culture (RF Sentinel-2) des contours tracés
-  // automatiquement ET des parcelles tracées à la main dans le périmètre.
   const current = getState();
-  const manualParcels = parcelsForAnalysis(
-    current.parcels,
+  // Ne retenir que les lignes lues dans Malto : les candidats de détection,
+  // les contours locaux et les aperçus JECAM ne peuvent jamais entrer ici.
+  const storedParcels = current.parcels.filter((parcel) => parcel.registeredInMalto);
+  const targets = parcelsForAnalysis(
+    storedParcels,
     { lat: center[0], lng: center[1], radiusM, zone },
     current.rejectedParcels,
-  ).filter(isManualParcel);
-  // Parcelles déjà analysées : elles ne sont pas reclassées, leurs données
-  // enregistrées restent inchangées.
-  const alreadyAnalyzed = analyzedParcelIds(current.parcels);
-  const analysisParcels = [...manualParcels, ...traced].filter((p) => !alreadyAnalyzed.has(p.id));
-  const skippedCount = manualParcels.length + traced.length - analysisParcels.length;
-  patchLog(
-    `Classification orge / autre culture (RF Sentinel-2) sur ${traced.length} contour(s) automatique(s) `
-    + `et ${manualParcels.length} parcelle(s) tracée(s) manuellement…`,
   );
-  if (skippedCount > 0) {
-    patchLog(
-      `${skippedCount} parcelle(s) déjà analysée(s) ignorée(s) : leurs données enregistrées restent inchangées.`,
-      'warn',
-    );
-  }
-  if (analysisParcels.length === 0) {
-    return {
-      warnings: ['Toutes les parcelles du périmètre ont déjà été analysées : aucune nouvelle analyse nécessaire.'],
-      scenes: 0,
-      tracedCount: traced.length,
-      manualCount: manualParcels.length,
-      barleyCount: 0,
-      parcelCount: current.parcels.filter((p) => p.results[seasonId] && (!zone || pointInPolygon(p.centroid, zone))).length,
-      areaHa: current.parcels
-        .filter((p) => p.results[seasonId] && (!zone || pointInPolygon(p.centroid, zone)))
-        .reduce((t, p) => t + p.areaHa, 0),
-    };
-  }
-  const traced_parcels = analysisParcels.slice(0, 500).map(toTracedParcelInput);
-  const res = await api.analyzeSimple({
-    latitude: center[0],
-    longitude: center[1],
-    radius: radiusM,
-    traced_parcels,
-  });
+  patchLog(`Analyse individuelle de ${targets.length} parcelle(s) Malto — aucun contour ne sera créé.`);
 
-  // Application des verdicts orge : chaque feature est rattachée à la parcelle
-  // tracée dont le centroïde est le plus proche (< 100 m).
-  const feats = (res.features ?? []) as AnalyzeSimpleFeature[];
-  const classified = new Map<string, { conf: number; ndvi: number | null }>();
-  for (const f of feats) {
-    const ring = f.geometry?.type === 'Polygon' ? (f.geometry?.coordinates ?? [])[0] : undefined;
-    if (!ring || ring.length < 3) continue;
-    let fx = 0, fy = 0;
-    for (const [lng, lat] of ring) { fx += lng; fy += lat; }
-    const flat: LatLng = [fy / ring.length, fx / ring.length];
-    let best: Parcel | null = null;
-    let bestD = Infinity;
-    for (const p of analysisParcels) {
-      const dLat = (p.centroid[0] - flat[0]) * 111_000;
-      const dLon = (p.centroid[1] - flat[1]) * 111_000 * Math.cos((flat[0] * Math.PI) / 180);
-      const d = Math.hypot(dLat, dLon);
-      if (d < bestD) { bestD = d; best = p; }
-    }
-    if (best && bestD < 100) {
-      const raw = f.properties?.confidence ?? 50;
-      classified.set(best.id, {
-        conf: Math.min(0.99, Math.max(0.05, raw > 1 ? raw / 100 : raw)),
-        ndvi: typeof f.properties?.meanNDVI === 'number' ? f.properties.meanNDVI : null,
-      });
-    }
-  }
-  let barleyCount = 0;
-  if (classified.size) {
-    setState((s2) => ({
-      parcels: s2.parcels.map((p) => {
-        const c = classified.get(p.id);
-        if (!c) return p;
-        barleyCount++;
-        return {
-          ...p,
-          results: {
-            ...p.results,
-            [seasonId]: {
-              seasonId,
-              culture: 'orge' as CultureId,
-              confidence: c.conf,
-              probs: { orge: c.conf } as Partial<Record<CultureId, number>>,
-              status: statusFromConfidence('orge', c.conf),
-              analysisId: id,
-              modelVersion: `Malto RF orge${c.ndvi != null ? ` · NDVI ${Math.round(c.ndvi)} %` : ''}`,
-              processedAt: stamp(),
-              observedFrom: stamp().slice(0, 10),
-              observedTo: stamp().slice(0, 10),
-            },
-          },
-        };
-      }),
+  const warnings: string[] = [];
+  let analyzedCount = 0;
+  let failedCount = 0;
+  const concurrency = 3;
+  for (let offset = 0; offset < targets.length; offset += concurrency) {
+    const batch = targets.slice(offset, offset + concurrency);
+    const results = await Promise.all(batch.map((parcel) =>
+      getState().analyzeParcel(parcel.id, { background: true, silent: true, seasonId }),
+    ));
+    results.forEach((succeeded) => {
+      if (succeeded) analyzedCount += 1;
+      else failedCount += 1;
+    });
+    const completed = Math.min(offset + batch.length, targets.length);
+    setState((s) => ({
+      analyses: s.analyses.map((a) => a.id === id ? { ...a, progress: targets.length ? Math.round(completed / targets.length * 95) : 95 } : a),
     }));
+    patchLog(`${completed}/${targets.length} parcelle(s) traitée(s) depuis leurs coordonnées Malto.`);
   }
-  patchLog(`${barleyCount} parcelle(s) classée(s) ORGE (confiance du modèle, seuil backend).`);
 
-  // Stats finales recalculées sur le store à jour, limitées au périmètre de l'analyse.
+  if (!targets.length) {
+    warnings.push(storedParcels.length
+      ? 'Aucune parcelle Malto non analysée dans le périmètre sélectionné.'
+      : 'Aucune parcelle enregistrée dans Malto dans le périmètre sélectionné.');
+  }
+  if (failedCount) warnings.push(`${failedCount} parcelle(s) n’ont pas pu être analysées ; aucune nouvelle géométrie n’a été créée.`);
+
   const st = getState();
-  const scoped = st.parcels.filter(
-    (p) => p.results[seasonId] && (!zone || pointInPolygon(p.centroid, zone)),
+  const scopeParcels = st.parcels.filter((parcel) =>
+    parcel.registeredInMalto && !parcel.rejected &&
+    (!zone || pointInPolygon(parcel.centroid, zone)) &&
+    Math.hypot(
+      (parcel.centroid[0] - center[0]) * 111_132,
+      (parcel.centroid[1] - center[1]) * 111_320 * Math.cos((center[0] * Math.PI) / 180),
+    ) <= radiusM,
   );
+  const barleyCount = targets.reduce((count, target) =>
+    count + (st.parcels.find((parcel) => parcel.id === target.id)?.results[seasonId]?.culture === 'orge' ? 1 : 0), 0);
   return {
-    warnings: res.warnings ?? [],
-    scenes: typeof res.candidatesClassified === 'number' ? res.candidatesClassified : analysisParcels.length,
-    tracedCount: traced.length,
-    manualCount: manualParcels.length,
+    warnings,
+    analyzedCount,
+    failedCount,
     barleyCount,
-    parcelCount: scoped.length,
-    areaHa: scoped.reduce((t, p) => t + p.areaHa, 0),
+    parcelCount: scopeParcels.length,
+    areaHa: scopeParcels.reduce((total, parcel) => total + parcel.areaHa, 0),
   };
 }
 

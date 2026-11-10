@@ -158,7 +158,7 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
   const mapOptions = useMemo<google.maps.MapOptions>(() => ({
     mapTypeId: basemap === 'satellite' ? 'satellite' : 'roadmap',
     minZoom: 5,
-    maxZoom: 21,
+    maxZoom: 22,
     zoomControl: false,
     scaleControl: true,
     mapTypeControl: false,
@@ -426,11 +426,9 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
 
   // Ouverture : cadrer la carte sur TOUTES les parcelles chargées.
   //
-  // Sans cela la carte s'ouvrait au centre par défaut au zoom 21 (~100 m de
-  // large) alors que les parcelles couvrent ~20 km : la quasi-totalité d'entre
-  // elles restait hors écran, ce qui donnait l'impression qu'elles manquaient.
-  // Le cadrage n'a lieu qu'une fois, dès que les parcelles sont disponibles, et
-  // jamais après un déplacement manuel de l'utilisateur.
+  // Le premier chargement centre la carte sur les parcelles, puis affiche un
+  // niveau de détail d'environ 50 m. Le cadrage n'a lieu qu'une fois, dès que
+  // les parcelles sont disponibles, et jamais après un déplacement manuel.
   useEffect(() => {
     if (!map || fitAllDone.current || userMovedMap.current || !parcelsBounds) return;
     fitAllDone.current = true;
@@ -444,7 +442,7 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
     google.maps.event.addListenerOnce(map, 'idle', () => {
       if (userMovedMap.current) return;
       const fittedZoom = map.getZoom();
-      if (typeof fittedZoom === 'number' && fittedZoom > 5) map.setZoom(fittedZoom - 1);
+      if (typeof fittedZoom === 'number' && fittedZoom > 5) map.setZoom(DEFAULT_MAP_ZOOM);
     });
     map.fitBounds(new google.maps.LatLngBounds({ lat: south, lng: west }, { lat: north, lng: east }), 160);
   }, [map, parcelsBounds]);
