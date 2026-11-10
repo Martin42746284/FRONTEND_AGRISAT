@@ -189,8 +189,6 @@ export default function Analyses() {
               <img className="an-brand-logo__image" src="/logo_malto_sans_fond.png" alt="MALTO" />
               <span className="an-brand-logo__sub">cartographie agricole</span>
             </div>
-            <Satellite className="an-hero-banner__satellite" size={40} aria-hidden="true" />
-            <span className="an-hero-banner__divider" aria-hidden="true" />
             <Leaf className="an-hero-banner__leaf" size={32} aria-hidden="true" />
           </div>
 
@@ -212,8 +210,8 @@ export default function Analyses() {
 
         {/* Transition en vague douce agrandie au bas du bandeau */}
         <div className="an-hero-banner__wave" aria-hidden="true">
-          <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
-            <path d="M0,20 C360,75 720,85 1080,45 C1260,25 1380,35 1440,25 L1440,90 L0,90 Z" fill="#f4f7f4" />
+          <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+            <path d="M0,56 C170,88 320,96 500,62 C685,26 850,24 1020,62 C1178,96 1290,98 1440,60 L1440,120 L0,120 Z" fill="#dfeee0" />
           </svg>
         </div>
       </section>

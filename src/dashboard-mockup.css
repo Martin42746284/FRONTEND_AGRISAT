@@ -372,7 +372,7 @@
   margin: 0;
   font-size: 12px;
   font-weight: 550;
-  color: #2b4f36;
+  color: #ffffff;
   line-height: 1.35;
 }
 
@@ -395,12 +395,12 @@
 .dash-date-pill {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+  gap: 7px;
+  padding: 7px 14px;
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid #d5e2d5;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #1e3525;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
@@ -409,8 +409,8 @@
 /* Bell Notification Button */
 .dash-bell-btn {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid #d5e2d5;
@@ -436,8 +436,8 @@
   color: #ffffff;
   font-size: 9px;
   font-weight: 800;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -447,13 +447,13 @@
 
 /* Avatar Button */
 .dash-avatar-btn {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: #eef7ee;
   border: 1px solid #c8dcc8;
   color: #0c331a;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   display: flex;
   align-items: center;

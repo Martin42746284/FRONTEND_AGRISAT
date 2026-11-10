@@ -497,7 +497,22 @@ export const api = {
     const onAbort = () => ctrl.abort();
     if (external?.aborted) ctrl.abort();
     else external?.addEventListener('abort', onAbort);
-    const timer = setTimeout(() => ctrl.abort(), GEMINI_PARCELS_TIMEOUT_MS);
+    let timeoutKind: 'total' | 'idle' | null = null;
+    const timer = setTimeout(() => {
+      timeoutKind = 'total';
+      ctrl.abort();
+    }, GEMINI_PARCELS_TIMEOUT_MS);
+    let idleTimer = setTimeout(() => {
+      timeoutKind = 'idle';
+      ctrl.abort();
+    }, GEMINI_PARCELS_IDLE_TIMEOUT_MS);
+    const resetIdleTimer = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        timeoutKind = 'idle';
+        ctrl.abort();
+      }, GEMINI_PARCELS_IDLE_TIMEOUT_MS);
+    };
 
     try {
       const res = await fetch(`${API_BASE}/api/gemini-parcels/stream`, {
@@ -539,6 +554,7 @@ export const api = {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        resetIdleTimer();
         buffer += decoder.decode(value, { stream: true });
         let newline = buffer.indexOf('\n');
         while (newline >= 0) {
@@ -554,11 +570,15 @@ export const api = {
     } catch (err) {
       if (external?.aborted) throw new Error('Requête annulée : /api/gemini-parcels/stream');
       if (err instanceof DOMException && err.name === 'AbortError') {
-        throw new Error(`Malto — délai dépassé sur /api/gemini-parcels/stream (${GEMINI_PARCELS_TIMEOUT_MS / 1000}s).`);
+        if (timeoutKind === 'idle') {
+          throw new Error(`Malto — aucune progression reçue depuis ${GEMINI_PARCELS_IDLE_TIMEOUT_MS / 60_000} min sur /api/gemini-parcels/stream.`);
+        }
+        throw new Error(`Malto — durée maximale dépassée sur /api/gemini-parcels/stream (${GEMINI_PARCELS_TIMEOUT_MS / 60_000} min).`);
       }
       throw err;
     } finally {
       clearTimeout(timer);
+      clearTimeout(idleTimer);
       external?.removeEventListener('abort', onAbort);
     }
   },
@@ -676,4 +696,5 @@ const ANALYZE_TIMEOUT_MS = 240_000;
 const DETECT_PARCELS_TIMEOUT_MS = 600_000;
 const ANALYZE_PARCEL_TIMEOUT_MS = 240_000;
 const ZONE_PARCELS_TIMEOUT_MS = 600_000; // mode « mix » ≈ 5–7 min
-const GEMINI_PARCELS_TIMEOUT_MS = 480_000; // capture Static Maps + analyse Gemini de ~9 fenêtres
+const GEMINI_PARCELS_TIMEOUT_MS = 1_800_000; // jusqu'à 12 fenêtres, captures élargies et reprises réseau
+const GEMINI_PARCELS_IDLE_TIMEOUT_MS = 600_000; // tolère les reprises Gemini (jusqu'à ~3 × 150 s) sans progrès

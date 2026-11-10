@@ -16,7 +16,7 @@ export default function CultureRail({ layout = 'row' }: { layout?: 'row' | 'colu
   const resetColors = useApp((s) => s.resetColors);
   const agg = useAggregate(useBase());
 
-  const present = CULTURES.filter((c) => agg.byCulture[c.id]);
+  const present = CULTURES.filter((c) => agg.byCulture[c.id] && !(layout === 'row' && c.id === 'inconnue'));
   const absent = CULTURES.filter((c) => !agg.byCulture[c.id]);
 
   const chip = (id: (typeof CULTURES)[number]) => {

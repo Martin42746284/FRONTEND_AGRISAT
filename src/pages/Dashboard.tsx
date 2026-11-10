@@ -46,13 +46,24 @@ export default function Dashboard() {
   const user = useApp((s) => s.user);
   const login = useApp((s) => s.login);
   const logout = useApp((s) => s.logout);
+  const reload = useApp((s) => s.reload);
   const audit = useApp((s) => s.audit);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
 
   const base = useBase();
   const aggBase = useAggregate(base);
   const [statusMetric, setStatusMetric] = useState<StatusMetric>('count');
   const [seasonB, setSeasonB] = useState(SEASONS[1]?.id ?? '2025-2026-P');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [today, setToday] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Popups du header
   const [notifOpen, setNotifOpen] = useState(false);
@@ -436,8 +447,8 @@ export default function Dashboard() {
             <div className="dash-hero-banner__top-controls">
               {/* Date pill */}
               <div className="dash-date-pill">
-                <CalendarDays size={13} />
-                <span>06 nov. 2026</span>
+                <CalendarDays size={15} />
+                <span>{today.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
               </div>
 
               {/* Notifications */}

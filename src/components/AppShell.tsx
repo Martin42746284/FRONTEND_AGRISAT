@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, Brain, Check, ClipboardList, Map as MapIcon, Settings, SlidersHorizontal, Table2 } from 'lucide-react';
+import { BarChart3, Check, ClipboardList, Map as MapIcon, Settings, SlidersHorizontal, Table2 } from 'lucide-react';
 import { useApp } from '../store/useApp';
 import { ROLES } from '../data/constants';
 import { activeFilterCount } from '../lib/filter';
@@ -61,7 +61,6 @@ export default function AppShell() {
     { to: '/tableau-de-bord', label: 'Tableau de bord', icon: BarChart3, show: true },
     { to: '/parcelles', label: 'Parcelles', icon: Table2, show: true },
     { to: '/analyses', label: 'Analyses', icon: ClipboardList, show: can.analyses },
-    { to: '/modeles', label: 'Modèles IA', icon: Brain, show: can.models },
     { to: '/administration', label: 'Admin', icon: Settings, show: can.admin },
   ].filter((i) => i.show);
 

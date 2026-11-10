@@ -31,7 +31,7 @@
 .an-hero-banner {
   position: relative;
   width: 100%;
-  min-height: 250px;
+  min-height: 270px;
   background:
     linear-gradient(90deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.94) 28%, rgba(255, 255, 255, 0.28) 58%),
     url('/fond_parcelle.png') center 40% / cover no-repeat;
@@ -84,21 +84,6 @@
   color: #c91428;
   letter-spacing: 0.02em;
   margin-top: 3px;
-}
-
-.an-hero-banner__satellite {
-  color: #6da7d6;
-  transform: rotate(-12deg);
-  flex: none;
-}
-
-.an-hero-banner__divider {
-  width: 1.5px;
-  height: 40px;
-  background: #245c45;
-  opacity: 0.5;
-  margin: 0 4px;
-  flex: none;
 }
 
 .an-hero-banner__leaf {
@@ -171,10 +156,11 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px;
-  height: 90px;
+  bottom: -18px;
+  height: 110px;
   pointer-events: none;
   z-index: 1;
+  overflow: hidden;
 }
 
 .an-hero-banner__wave svg {
@@ -264,7 +250,7 @@
    ------------------------------------------------------------------------- */
 .an-content .an-summary {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 24px;
   background: transparent;
@@ -275,12 +261,13 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 18px 22px;
+  padding: 18px 22px 16px;
   background: #ffffff;
   border: 1px solid #e1e8e2;
-  border-radius: 20px;
+  border-radius: 22px;
   box-shadow: 0 4px 14px rgba(20, 45, 30, 0.04);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+  min-height: 118px;
 }
 
 .an-content .an-summary__item + .an-summary__item {
@@ -366,6 +353,7 @@
   justify-content: space-between;
   padding: 20px 28px 18px;
   border-bottom: 1px solid #edf2ed;
+  background: rgba(250, 252, 250, 0.7);
 }
 
 .an-content .an-panel__title {
@@ -404,8 +392,10 @@
   color: #174b31;
   font-weight: 650;
   font-size: 13px;
-  padding: 6px 16px;
+  padding: 7px 16px;
   border-radius: 999px;
+  min-width: 110px;
+  text-align: center;
 }
 
 /* Lignes de l'historique */
@@ -722,17 +712,18 @@
   font-size: 14px;
   line-height: 1.45;
 }
-.an-page .an-hero-banner__cta { top: 102px; right: 28px; }
+.an-page .an-hero-banner__cta { top: 104px; right: 28px; }
 .an-page .an-btn-new {
-  height: 50px;
-  padding: 0 25px;
+  height: 48px;
+  padding: 0 22px;
   background: #08743b;
   font-size: 15px;
   font-weight: 700;
+  border-radius: 16px;
   box-shadow: 0 5px 13px rgba(4,119,63,.2);
 }
-.an-page .an-hero-banner__wave { height: 90px; }
-.an-page .an-hero-banner__wave path { fill: #f4f7f4; }
+.an-page .an-hero-banner__wave { height: 110px; bottom: -14px; }
+.an-page .an-hero-banner__wave path { fill: #dfeee0; }
 .an-page .an-content .an-tabs { margin-top: -48px; }
 .an-page .an-content {
   position: relative;

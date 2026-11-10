@@ -441,7 +441,12 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
       map.setZoom(DEFAULT_MAP_ZOOM);
       return;
     }
-    map.fitBounds(new google.maps.LatLngBounds({ lat: south, lng: west }, { lat: north, lng: east }), 40);
+    google.maps.event.addListenerOnce(map, 'idle', () => {
+      if (userMovedMap.current) return;
+      const fittedZoom = map.getZoom();
+      if (typeof fittedZoom === 'number' && fittedZoom > 5) map.setZoom(fittedZoom - 1);
+    });
+    map.fitBounds(new google.maps.LatLngBounds({ lat: south, lng: west }, { lat: north, lng: east }), 160);
   }, [map, parcelsBounds]);
 
   // Régions et couverture des communes.

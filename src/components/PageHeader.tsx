@@ -33,10 +33,17 @@ function Stats() {
 }
 
 function TodayCard() {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   return (
     <div className="hdate" title="Date du jour">
       <CalendarDays size={18} />
-      <b>{fmtDate(new Date().toISOString())}</b>
+      <b>{fmtDate(now.toISOString())}</b>
     </div>
   );
 }
