@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { CULTURES } from '../data/constants';
 import { useApp } from '../store/useApp';
 import { useBase, useAggregate } from '../store/selectors';
@@ -8,7 +8,7 @@ import { isUncertain } from '../lib/filter';
 import { Swatch } from './ui';
 
 export default function Legend() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const f = useApp((s) => s.filters);
   const colors = useApp((s) => s.colors);
   const threshold = useApp((s) => s.threshold);
@@ -25,9 +25,10 @@ export default function Legend() {
   const hasCoverageGap = communes.some((commune) => commune.coverage !== 'analysee');
 
   return (
-    <div className="legend">
+    <div className={`legend${open ? ' legend--open' : ''}`}>
       <button className="legend__head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>Légende</span>{open ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+        <ChevronRight className={open ? 'legend__arrow legend__arrow--open' : 'legend__arrow'} size={16} aria-hidden="true" />
+        <span className="sr-only">{open ? 'Masquer la légende' : 'Afficher la légende'}</span>
       </button>
       {open && (
         <div className="legend__body">

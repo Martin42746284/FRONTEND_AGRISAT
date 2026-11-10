@@ -309,8 +309,9 @@
    ------------------------------------------------------------------------- */
 .dash-hero-banner-mockup {
   position: relative;
-  width: 100%;
-  min-height: 154px;
+  width: calc(100% + 14px);
+  margin-left: -6px;
+  min-height: 185px;
   border-radius: 18px;
   border: 1px solid #d5e2d5;
   background: url('/dash_hero_bg_clean.jpg') center bottom / cover no-repeat;
