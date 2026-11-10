@@ -10,7 +10,6 @@ import { isAnalyzedParcel } from '../lib/analysis-parcels';
 import { GEMINI_OUTLINE_COLOR, parcelOutlineStyle, strokeBoostForZoom } from '../lib/parcel-outline-style';
 import { isGeminiParcel } from '../lib/parcel-sources';
 import { pickParcelAt } from '../lib/parcel-selection';
-import { candidateCulture, parcelForCandidate, parcelShowsCandidateCulture } from '../lib/candidate-parcel';
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '';
 
@@ -97,7 +96,6 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
   const manualParcelDraft = useApp((s) => s.manualParcelDraft);
   const drawMode = useApp((s) => s.drawMode);
   const zone = useApp((s) => s.zone);
-  const automaticDetection = useApp((s) => s.automaticDetection);
   const automaticSearchCenter = useApp((s) => s.automaticSearchCenter);
   const automaticSearchRadius = useApp((s) => s.automaticSearchRadius);
   const editingParcelId = useApp((s) => s.editingParcelId);
@@ -112,10 +110,15 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
   const borneDraft = useApp((s) => s.borneDraft);
   const searchedLocation = useApp((s) => s.searchedLocation);
 
-  // Emprise de toutes les parcelles affichables : elle sert au cadrage d'ouverture.
-  const parcelsBounds = useMemo(
-    () => bboxOfAll(parcels.filter((parcel) => !parcel.rejected).map((parcel) => parcel.coords)),
+  // La carte et son cadrage utilisent exclusivement les contours enregistrés
+  // dans Malto. Les candidats VHR/JECAM temporaires restent hors de la couche.
+  const maltoParcels = useMemo(
+    () => parcels.filter((parcel) => parcel.registeredInMalto && !parcel.rejected),
     [parcels],
+  );
+  const parcelsBounds = useMemo(
+    () => bboxOfAll(maltoParcels.map((parcel) => parcel.coords)),
+    [maltoParcels],
   );
 
   const parcelLayers = useRef(new Map<string, google.maps.Polygon>());
@@ -126,7 +129,6 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
   const casingKey = useRef<string | null>(null);
   const regionLayers = useRef<google.maps.Polygon[]>([]);
   const communeLayers = useRef<google.maps.Polygon[]>([]);
-  const automaticLayers = useRef<google.maps.Polygon[]>([]);
   const draftLine = useRef<google.maps.Polyline | null>(null);
   const draftMarkers = useRef<google.maps.Marker[]>([]);
   const manualPreview = useRef<google.maps.Polygon | null>(null);
@@ -224,8 +226,6 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
       regionLayers.current = [];
       communeLayers.current.forEach((layer) => layer.setMap(null));
       communeLayers.current = [];
-      automaticLayers.current.forEach((layer) => layer.setMap(null));
-      automaticLayers.current = [];
       borneMarkers.current.forEach((marker) => marker.setMap(null));
       borneMarkers.current = [];
       draftBorneMarker.current?.setMap(null);
@@ -500,12 +500,12 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
   // Création des contours de parcelles — les objets persistants sont réutilisés lors des restylages.
   useEffect(() => {
     const index = new Map<string, Parcel>();
-    for (const parcel of parcels) index.set(parcel.id, parcel);
+    for (const parcel of maltoParcels) index.set(parcel.id, parcel);
     latest.current.parcels = index;
     if (!map) return;
 
     // Nettoie les polygones qui ne sont plus dans parcels (ex: suppression de doublons)
-    const currentIds = new Set(parcels.map((p) => p.id));
+    const currentIds = new Set(maltoParcels.map((p) => p.id));
     for (const [id, polygon] of parcelLayers.current.entries()) {
       if (!currentIds.has(id)) {
         polygon.setMap(null);
@@ -514,7 +514,7 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
       }
     }
 
-    for (const parcel of parcels) {
+    for (const parcel of maltoParcels) {
       const existing = parcelLayers.current.get(parcel.id);
       if (existing) {
         // En édition, le chemin est porté par les sommets déplaçables : on ne le réécrit pas.
@@ -586,83 +586,7 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
       });
       parcelLayers.current.set(parcel.id, polygon);
     }
-  }, [map, parcels, editingParcelId]);
-
-  // Résultats temporaires de recherche orge / autre culture, distincts des parcelles enregistrées.
-  useEffect(() => {
-    automaticLayers.current.forEach((layer) => layer.setMap(null));
-    automaticLayers.current = [];
-    if (!map || !automaticDetection) return;
-
-    for (const candidate of automaticDetection.parcels) {
-      // Parcelle enregistrée correspondante. Tant que sa fiche relue en base
-      // n'affiche pas encore la culture détectée (résultat en cours
-      // d'enregistrement, relecture en cours), l'aperçu temporaire reste utile :
-      // il montre le résultat dès qu'il arrive. En revanche, quand la parcelle
-      // enregistrée porte déjà cette culture, cet aperçu empilé au-dessus d'elle
-      // masquerait sa couleur officielle et capterait les clics : on ne le
-      // dessine plus.
-      const culture = candidateCulture(candidate);
-      const stored = parcelForCandidate(candidate, parcels);
-      if (stored && baseIds.has(stored.id) && parcelShowsCandidateCulture(stored, candidate, f.seasonId)) continue;
-
-      const points = candidate.coordinates
-        .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng))
-        .map(({ lat, lng }) => ({ lat, lng }));
-      if (points.length < 3) continue;
-      const presence = candidate.analysis?.barley_presence;
-      const color = colors[culture];
-      const polygon = new google.maps.Polygon({
-        map,
-        paths: points,
-        strokeColor: color,
-        strokeOpacity: 1,
-        strokeWeight: 2.5,
-        fillColor: color,
-        fillOpacity: presence === 'confirmed' || presence === 'probable' ? 0.16 : 0.06,
-        clickable: true,
-        zIndex: 30,
-      });
-      polygon.addListener('click', (event: google.maps.MapMouseEvent) => {
-        const state = useApp.getState();
-        if (state.bornePlacement) {
-          if (event.latLng) {
-            event.stop();
-            state.placeBorneDraft([event.latLng.lat(), event.latLng.lng()]);
-          }
-          return;
-        }
-        if (state.borneDraft) return;
-        // Dès qu'une ligne correspondante existe dans Malto, sa fiche enregistrée
-        // fait foi ; JECAM-VHR décrit la provenance du contour, pas son stockage.
-        const stored = parcelForCandidate(candidate, [...latest.current.parcels.values()]);
-        if (stored) {
-          state.selectAutomaticParcel(null);
-          state.select(stored.id);
-          return;
-        }
-        // Résultat pas encore relu en base : ses détails d'analyse s'affichent.
-        state.select(null);
-        state.selectAutomaticParcel(candidate.id);
-      });
-      automaticLayers.current.push(polygon);
-
-      for (const segment of candidate.analysis?.detected_segments ?? []) {
-        if (segment.coordinates.length < 3) continue;
-        automaticLayers.current.push(new google.maps.Polygon({
-          map,
-          paths: segment.coordinates.map(({ lat, lng }) => ({ lat, lng })),
-          strokeColor: '#FACC15', strokeOpacity: 1, strokeWeight: 2,
-          fillColor: '#FACC15', fillOpacity: 0.24,
-          clickable: false, zIndex: 40,
-        }));
-      }
-    }
-    return () => {
-      automaticLayers.current.forEach((layer) => layer.setMap(null));
-      automaticLayers.current = [];
-    };
-  }, [automaticDetection, map, colors, parcels, baseIds, f.seasonId]);
+  }, [map, maltoParcels, editingParcelId]);
 
   // Halo des contours : un seul polygone multi-anneaux, plus large et sombre,
   // glissé sous les parcelles. Un halo par parcelle doublerait le nombre
@@ -695,7 +619,7 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
     // Anneaux des contours réellement affichés : le halo ne doit pas révéler
     // une parcelle masquée par un filtre.
     const visibleRings: { id: string; area: number; coords: Parcel['coords'] }[] = [];
-    for (const parcel of parcels) {
+    for (const parcel of maltoParcels) {
       const polygon = parcelLayers.current.get(parcel.id);
       if (!polygon) continue;
       // Parcelle en cours d'édition : jamais masquée par les filtres pendant la modification.

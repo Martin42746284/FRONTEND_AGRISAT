@@ -341,6 +341,7 @@ export function maltoToFrontend(parcels: MaltoParcel[], zones?: MaltoZoneInfo): 
 
       return {
         id: p.id,
+        registeredInMalto: true,
         communeId,
         regionId,
         coords,

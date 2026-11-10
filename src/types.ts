@@ -95,6 +95,8 @@ export interface Parcel {
   areaHa: number; detectionConfidence: number; createdAt: string;
   results: Record<string, CropResult>;
   corrections: Correction[];
+  /** Marqueur posé uniquement par l’adaptateur des lignes lues depuis Malto. */
+  registeredInMalto?: boolean;
   /** `data_source` de la ligne Malto : « Tracé manuel », « Tracé automatique supprimé », … */
   dataSource?: string;
   /** Culture lue en base ; absent si la parcelle n'a pas (ou plus) de culture. */
