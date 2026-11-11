@@ -33,7 +33,6 @@ export default function MapPage() {
   const final = useFinal();
   const aggBase = useAggregate(base);
   const aggFinal = useAggregate(final);
-  const baseIds = useMemo(() => new Set(base.map((v) => v.p.id)), [base]);
   const season = SEASON_BY_ID[f.seasonId];
   const can = ROLES[user.role].can;
 
@@ -57,7 +56,7 @@ export default function MapPage() {
 
   return (
     <div className="page page--map">
-      <MapView baseIds={baseIds} />
+      <MapView />
 
       <section className="parambar glass" aria-label="Paramètres d'affichage">
         <div className="parambar__chips"><CultureRail layout="row" /></div>
@@ -70,7 +69,7 @@ export default function MapPage() {
           {f.mode === 'filtre' && sel.length > 0 && (
             <div className="seg seg--sm" role="group" aria-label="Autres parcelles">
               <button className={f.othersStyle === 'grise' ? 'is-on' : ''} onClick={() => set({ othersStyle: 'grise' })}>Griser</button>
-              <button className={f.othersStyle === 'masque' ? 'is-on' : ''} onClick={() => set({ othersStyle: 'masque' })}>Masquer</button>
+              <button className={f.othersStyle === 'masque' ? 'is-on' : ''} onClick={() => set({ othersStyle: 'masque' })}>Atténuer</button>
             </div>
           )}
           <div className="stats" aria-live="polite">

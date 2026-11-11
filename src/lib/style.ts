@@ -26,12 +26,15 @@ export function computeStyle(r: CropResult, ctx: StyleCtx, selected: boolean): {
   const boost = strokeBoostForZoom(ctx.zoom ?? 15);
 
   if (hasSel && !isSel) {
-    if (ctx.mode === 'filtre' && ctx.othersStyle === 'masque') return { visible: false, options: {} };
+    // La carte conserve toutes les parcelles : « Atténuer » les rend plus discrètes
+    // au lieu de les retirer, afin qu'aucune parcelle enregistrée ne disparaisse.
+    const fillOpacity = ctx.mode === 'filtre' && ctx.othersStyle === 'masque' ? 0.08 : 0.22;
+    const opacity = ctx.mode === 'filtre' && ctx.othersStyle === 'masque' ? 0.3 : 0.55;
     return {
       visible: true,
       options: selected
         ? { color: '#111', weight: 3 + boost * 0.5, fillColor: '#9AA3A1', fillOpacity: 0.35, opacity: 1, dashArray: undefined }
-        : { color: '#9AA3A1', weight: 1 + boost * 0.6, fillColor: '#B9C0BE', fillOpacity: 0.22, opacity: 0.55, dashArray: undefined },
+        : { color: '#9AA3A1', weight: 1 + boost * 0.6, fillColor: '#B9C0BE', fillOpacity, opacity, dashArray: undefined },
     };
   }
 

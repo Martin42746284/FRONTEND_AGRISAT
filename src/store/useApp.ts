@@ -434,9 +434,11 @@ export const useApp = create<State>()(
         const rejectedParcels = mergeRejections(get().rejectedParcels, db.rejectedParcels);
         set({
           // Filet de sécurité si la suppression serveur avait échoué : un contour
-          // automatique retiré ne réapparaît pas. Les délimitations explicites
-          // (tracé manuel, import KML, détection Gemini) sont conservées telles quelles.
-          parcels: db.parcels.filter((p) => isExplicitParcel(p) || !isRejectedParcel(p, rejectedParcels)),
+          // automatique non enregistré ne réapparaît pas. Les parcelles déjà
+          // persistées en base sont la source de vérité : une ancienne empreinte
+          // de suppression VHR ne doit jamais masquer une parcelle KML enregistrée.
+          parcels: db.parcels.filter((p) =>
+            p.registeredInMalto || isExplicitParcel(p) || !isRejectedParcel(p, rejectedParcels)),
           regions: db.regions, communes: db.communes,
           // L'historique des captures est local : sans cette fusion, le rechargement
           // (qui remplace les analyses par celles de la base) l'effacerait.

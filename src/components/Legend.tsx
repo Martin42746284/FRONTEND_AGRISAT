@@ -36,7 +36,7 @@ export default function Legend() {
             {rows.map((c) => (
               <li key={c.id}><Swatch color={colors[c.id]} /><span>{c.label}</span><em>{fmtHa(agg.byCulture[c.id].area)}</em></li>
             ))}
-            {hasSel && <li><i className="legend__dim" /><span>{f.mode === 'filtre' && f.othersStyle === 'masque' ? 'Autres : masquées' : 'Autres classes (grisées)'}</span></li>}
+            {hasSel && <li><i className="legend__dim" /><span>{f.mode === 'filtre' && f.othersStyle === 'masque' ? 'Autres classes (atténuées)' : 'Autres classes (grisées)'}</span></li>}
           </ul>
           <ul className="legend__list legend__list--lines">
             {hasUncertain && <li><i className="ln ln--dash" /><span>Incertain (confiance &lt; {Math.round(threshold * 100)} %) ou non classé</span></li>}

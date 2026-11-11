@@ -5,7 +5,7 @@ import { computeStyle } from '../lib/style';
 import { bboxOfAll } from '../lib/geometry';
 import { ROLES } from '../data/constants';
 import { SPLIT_SNAP_TOLERANCE_M, snapToRing, splitParcelByCut } from '../lib/polygon-split';
-import type { LatLng, Parcel } from '../types';
+import type { CropResult, LatLng, Parcel } from '../types';
 import { isAnalyzedParcel } from '../lib/analysis-parcels';
 import { GEMINI_OUTLINE_COLOR, parcelOutlineStyle, strokeBoostForZoom } from '../lib/parcel-outline-style';
 import { isGeminiParcel } from '../lib/parcel-sources';
@@ -31,6 +31,30 @@ function outlineZIndex(parcel: Parcel): number {
   return 10;
 }
 const MAP_CONTAINER_STYLE = { width: '100%', height: '100%' };
+
+/** Résultat à afficher pour une parcelle, même si la saison choisie n'a pas d'entrée. */
+function mapResult(parcel: Parcel, seasonId: string): CropResult {
+  const result = parcel.results[seasonId]
+    ?? Object.values(parcel.results).reduce<CropResult | undefined>(
+      (latest, candidate) => !latest || candidate.processedAt > latest.processedAt ? candidate : latest,
+      undefined,
+    );
+  if (result) return result;
+
+  const at = parcel.createdAt || new Date().toISOString();
+  return {
+    seasonId,
+    culture: 'inconnue',
+    confidence: 0,
+    probs: {},
+    status: 'incertain',
+    analysisId: '—',
+    modelVersion: 'Aucune culture enregistrée',
+    processedAt: at,
+    observedFrom: at.slice(0, 10),
+    observedTo: at.slice(0, 10),
+  };
+}
 
 /** Épingle commune aux bornes, à l'emplacement recherché et au brouillon. */
 const PIN_PATH = 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z';
@@ -74,7 +98,7 @@ function locationInfo(title: string, lat: number, lng: number, kind: 'borne' | '
   return root;
 }
 
-export default function MapView({ baseIds }: { baseIds: Set<string> }) {
+export default function MapView() {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const parcels = useApp((s) => s.parcels);
   const communes = useApp((s) => s.communes);
@@ -630,13 +654,9 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
         visibleRings.push({ id: parcel.id, area: parcel.areaHa, coords: parcel.coords });
         continue;
       }
-      const result = parcel.results[f.seasonId];
-      const wanted = !!result && baseIds.has(parcel.id);
-      if (!wanted) {
-        polygon.setMap(null);
-        onMap.current.delete(parcel.id);
-        continue;
-      }
+      // Toutes les parcelles Malto non supprimées restent sur la carte,
+      // indépendamment des filtres et de la saison sélectionnée.
+      const result = mapResult(parcel, f.seasonId);
       // Contour Gemini encore à analyser : trait rouge fin, sans remplissage ni
       // étiquette, comme la délimitation de référence. C'est une délimitation
       // explicite : elle reste visible même quand un filtre de culture masque
@@ -712,7 +732,7 @@ export default function MapView({ baseIds }: { baseIds: Set<string> }) {
     // `mapZoom` n'est volontairement pas une dépendance : les poids ne changent
     // qu'aux paliers de `zoomBoost`, on évite de restyler 4 000 contours à
     // chaque cran de zoom.
-  }, [map, parcels, baseIds, f.mode, f.cultures, f.othersStyle, f.seasonId, colors, threshold, selectedId, editingParcelId, zoomBoost]);
+  }, [map, parcels, f.mode, f.cultures, f.othersStyle, f.seasonId, colors, threshold, selectedId, editingParcelId, zoomBoost]);
 
   // Mode édition : le contour reste visible, surmonté, et ses sommets deviennent déplaçables.
   useEffect(() => {
