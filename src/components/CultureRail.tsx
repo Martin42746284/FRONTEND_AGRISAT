@@ -43,7 +43,9 @@ export default function CultureRail({ layout = 'row' }: { layout?: 'row' | 'colu
         {layout === 'column' && absent.length > 0 && <div className="rail__sep">Sans parcelle dans le périmètre</div>}
         {layout === 'column' && absent.map(chip)}
       </div>
-      <button className="link-btn" onClick={resetColors} title="Rétablir les couleurs par défaut"><RotateCcw size={13} /> Couleurs</button>
+      {layout === 'column' && (
+        <button className="link-btn" onClick={resetColors} title="Rétablir les couleurs par défaut"><RotateCcw size={13} /> Couleurs</button>
+      )}
     </div>
   );
 }

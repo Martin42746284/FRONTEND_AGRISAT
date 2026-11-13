@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ClipboardList, Crosshair, Eraser, Home, Layers, Loader2, MapPin, PenTool, Search, Undo2, X, ScanSearch, Camera, Sparkles, Waypoints, Radar, Navigation, ThermometerSun } from 'lucide-react';
+import { Check, ClipboardList, Crosshair, Eraser, Loader2, MapPin, PenTool, Search, Undo2, X, ScanSearch, Camera, Sparkles, Waypoints, Radar, Navigation, ThermometerSun } from 'lucide-react';
 import { useApp } from '../store/useApp';
 import { bboxOf, centroidOf, M_PER_DEG_LAT, mPerDegLng, ringAreaHa } from '../lib/geometry';
 import { normalize, shortId, withoutToolName } from '../lib/format';
@@ -18,7 +19,55 @@ import { candidateCulture, parcelForCandidate } from '../lib/candidate-parcel';
 import { runBatchesWithRetry } from '../lib/detect-queue';
 import type { AnalysisParcel } from '../types';
 
-const NATIONAL: [[number, number], [number, number]] = [[-25.8, 43.0], [-11.8, 50.7]];
+const NATIONAL: [[number, number], [number, number]] = [[-25.9, 42.8], [-11.6, 50.9]];
+
+/** Contour côtier simplifié de Madagascar — données © OpenStreetMap contributors, ODbL. */
+const MADAGASCAR_OUTLINE: [number, number][] = [
+  [-22.0840041, 42.9680076], [-22.876074, 43.1431772], [-23.4149984, 43.4174244],
+  [-24.3932907, 43.4576102], [-25.0983582, 43.8413153], [-25.39281, 44.0826474],
+  [-25.7759431, 45.0711295], [-25.7830937, 45.5378606], [-25.3678235, 46.8033527],
+  [-25.1727076, 47.2120232], [-25.1085622, 47.2851608], [-24.8319606, 47.4244294],
+  [-24.7156612, 47.4387138], [-24.2244203, 47.6157957], [-23.8476811, 47.800097],
+  [-23.5236589, 47.8598959], [-22.9429749, 48.0367247], [-22.5290667, 48.1048423],
+  [-21.5227195, 48.4970189], [-20.4560848, 48.8082471], [-19.9725918, 49.0257674],
+  [-19.6664231, 49.0712077], [-19.3905216, 49.1878637], [-19.2593322, 49.2098219],
+  [-18.2216628, 49.6300541], [-18.0670228, 49.6718499], [-17.9649543, 49.6529746],
+  [-17.7906183, 49.7098201], [-16.758212, 50.2320732], [-16.6517845, 50.2348786],
+  [-16.3044937, 50.1153362], [-16.1091709, 50.406766], [-15.8728768, 50.5258172],
+  [-15.4979565, 50.6537449], [-15.2246225, 50.6681085], [-13.3024687, 50.2152538],
+  [-12.7341542, 50.0426764], [-11.7638079, 49.3585651], [-11.7333997, 49.2645682],
+  [-11.750253, 49.1671151], [-12.1383042, 48.4932891], [-12.2542947, 48.4464127],
+  [-12.6710297, 48.4595104], [-13.4804349, 47.6571757], [-14.4251583, 47.3991563],
+  [-15.3407331, 46.358594], [-16.0083342, 44.3874726], [-16.143993, 43.8972139],
+  [-16.2290993, 43.7888841], [-17.4766568, 43.5588004], [-18.3352449, 43.5406329],
+  [-18.6190749, 43.63045], [-18.9517607, 44.0144644], [-19.0810466, 44.0079913],
+  [-19.7849198, 44.1477111], [-20.3747094, 43.9311839], [-20.727629, 43.5685085],
+  [-21.6634518, 43.0728908], [-22.0840041, 42.9680076],
+];
+
+function overviewPoint([lat, lng]: [number, number]): string {
+  const x = 25 + ((lng - NATIONAL[0][1]) / (NATIONAL[1][1] - NATIONAL[0][1])) * 50;
+  const y = ((NATIONAL[1][0] - lat) / (NATIONAL[1][0] - NATIONAL[0][0])) * 100;
+  return `${x.toFixed(2)},${y.toFixed(2)}`;
+}
+
+function overviewViewport(bounds: { south: number; west: number; north: number; east: number } | null) {
+  if (!bounds) return { x: 43, y: 38, width: 14, height: 12 };
+  const west = Math.max(NATIONAL[0][1], Math.min(NATIONAL[1][1], bounds.west));
+  const east = Math.max(west, Math.min(NATIONAL[1][1], bounds.east));
+  const north = Math.min(NATIONAL[1][0], Math.max(NATIONAL[0][0], bounds.north));
+  const south = Math.max(NATIONAL[0][0], Math.min(NATIONAL[1][0], bounds.south));
+  const scaleX = 50 / (NATIONAL[1][1] - NATIONAL[0][1]);
+  const scaleY = 100 / (NATIONAL[1][0] - NATIONAL[0][0]);
+  const width = Math.max(2.5, (east - west) * scaleX);
+  const height = Math.max(2.5, (north - south) * scaleY);
+  return {
+    x: Math.max(0, Math.min(100 - width, 25 + (west - NATIONAL[0][1]) * scaleX)),
+    y: Math.max(0, Math.min(100 - height, (NATIONAL[1][0] - north) * scaleY)),
+    width: Math.min(width, 100),
+    height: Math.min(height, 100),
+  };
+}
 
 /**
  * Capture satellite envoyée à Gemini : une zone d'environ 400 m assemblée à
@@ -62,6 +111,10 @@ function automaticCulture(candidate: AutomaticDetectionParcel): {
 export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () => void; canLaunch?: boolean }) {
   const [q, setQ] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [citySearchLoading, setCitySearchLoading] = useState(false);
+  const [citySearchError, setCitySearchError] = useState<string | null>(null);
+  const placeSearchInput = useRef<HTMLInputElement>(null);
+  const [placeSearchTarget, setPlaceSearchTarget] = useState<HTMLElement | null>(null);
   const selectedId = useApp((s) => s.selectedId);
   const filtersOpen = useApp((s) => s.filtersOpen);
   const regions = useApp((s) => s.regions);
@@ -88,6 +141,7 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
   const mapCenter = useApp((s) => s.mapCenter);
   const mapZoom = useApp((s) => s.mapZoom);
   const mapBounds = useApp((s) => s.mapBounds);
+  const overviewBox = overviewViewport(mapBounds);
   const mapSize = useApp((s) => s.mapSize);
   const setGeminiCapture = useApp((s) => s.setGeminiCapture);
   const recordCaptureAnalysis = useApp((s) => s.recordCaptureAnalysis);
@@ -141,6 +195,10 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
   const autoProgressDoneTimer = useRef<number | null>(null);
 
   useEffect(() => {
+    setPlaceSearchTarget(document.getElementById('map-place-search-slot'));
+  }, []);
+
+  useEffect(() => {
     if (!automaticSearchCenter) return;
     if (coordinateFromInput.current?.[0] === automaticSearchCenter[0]
       && coordinateFromInput.current?.[1] === automaticSearchCenter[1]) {
@@ -152,7 +210,7 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
   }, [automaticSearchCenter]);
 
   useEffect(() => {
-    setSearchOpen(false);
+    if (selectedId || filtersOpen) setSearchOpen(false);
     // Seul l'ouverture des filtres referme le panneau automatique : changer de
     // parcelle sélectionnée (résultat de l'analyse, fiche ouverte) doit au
     // contraire laisser les résultats consultables.
@@ -723,10 +781,9 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
     setAutoSearchOpen(true);
   };
 
-  const togglePlaceSearch = () => {
-    const opening = !searchOpen;
-    setSearchOpen(opening);
-    if (!opening) return;
+  const openPlaceSearch = () => {
+    if (searchOpen) return;
+    setSearchOpen(true);
     cancelBornePlacement();
     setAutoSearchOpen(false);
     setGeminiOpen(false);
@@ -764,6 +821,7 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
     flyTo({ center: [point.lat, point.lng], zoom: 18 });
     setQ('');
     setSearchOpen(false);
+    placeSearchInput.current?.blur();
   };
 
   const goToBorne = (borne: { id: string; name: string; lat: number; lng: number }) => {
@@ -778,6 +836,64 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
     flyTo({ center: [borne.lat, borne.lng], zoom: 18 });
     setQ('');
     setSearchOpen(false);
+    placeSearchInput.current?.blur();
+  };
+
+  const searchCity = async () => {
+    const query = q.trim();
+    if (!query || citySearchLoading) return;
+    if (coordinates) {
+      goToCoordinates(coordinates);
+      return;
+    }
+    if (borneResults.length) {
+      goToBorne(borneResults[0]);
+      return;
+    }
+    if (placeResults.length) {
+      const result = placeResults[0];
+      setSearchedLocation(null);
+      flyTo({ bounds: result.bounds });
+      setQ('');
+      setSearchOpen(false);
+      placeSearchInput.current?.blur();
+      return;
+    }
+    if (typeof google === 'undefined' || !google.maps) {
+      setCitySearchError('La carte est encore en cours de chargement. Réessayez dans un instant.');
+      return;
+    }
+
+    setCitySearchLoading(true);
+    setCitySearchError(null);
+    try {
+      const { results } = await new google.maps.Geocoder().geocode({ address: query });
+      const match = results[0];
+      if (!match) {
+        setCitySearchError(`Aucun lieu trouvé pour « ${query} ».`);
+        return;
+      }
+
+      setSearchedLocation(null);
+      useApp.getState().select(null);
+      const viewport = match.geometry.viewport;
+      if (viewport) {
+        const southWest = viewport.getSouthWest();
+        const northEast = viewport.getNorthEast();
+        flyTo({ bounds: [[southWest.lat(), southWest.lng()], [northEast.lat(), northEast.lng()]] });
+      } else {
+        const location = match.geometry.location;
+        flyTo({ center: [location.lat(), location.lng()], zoom: 12 });
+      }
+      setQ('');
+      setSearchOpen(false);
+      placeSearchInput.current?.blur();
+    } catch (error) {
+      console.warn('[AgriSat] Recherche de ville impossible :', error);
+      setCitySearchError('Recherche indisponible. Vérifiez que l’API Geocoding est activée dans Google Cloud.');
+    } finally {
+      setCitySearchLoading(false);
+    }
   };
 
   const closeGemini = () => {
@@ -846,13 +962,131 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
 
   return (
     <>
-      <div className={`maptools ${autoSearchOpen ? 'maptools--autosearch' : ''} ${geminiOpen ? 'maptools--gemini' : ''} ${searchOpen ? 'maptools--search' : ''}`}>
-        <div className="toolgroup glass" role="group" aria-label="Outils de carte">
-          <div className="searchwrap">
-            <button className={`tool ${searchOpen ? 'tool--on' : ''}`} data-tip="Rechercher une borne, un lieu ou des coordonnées" aria-label="Rechercher une borne, un lieu ou des coordonnées" onClick={togglePlaceSearch}><Search size={18} /></button>
+      {placeSearchTarget && createPortal(
+        <div className="searchpop glass" role="search" aria-label="Rechercher un lieu, une borne ou des coordonnées">
+          <Search size={15} />
+          <input
+            ref={placeSearchInput}
+            value={q}
+            onFocus={openPlaceSearch}
+            onChange={(event) => { setQ(event.target.value); setSearchOpen(true); }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setSearchOpen(false);
+                placeSearchInput.current?.blur();
+              }
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void searchCity();
+              }
+            }}
+            placeholder="Borne, lieu ou latitude, longitude…"
+            aria-label="Rechercher une borne, un lieu ou des coordonnées"
+            aria-expanded={searchOpen && !!q}
+            aria-controls="map-place-search-results"
+          />
+          {searchOpen && q && (
+            <ul className="searchpop__results" id="map-place-search-results">
+              {citySearchError && <li className="searchpop__none searchpop__error" role="alert">{citySearchError}</li>}
+              {coordinates && (
+                <li>
+                  <button onClick={() => goToCoordinates(coordinates)}>
+                    <b><Navigation size={12} /> Aller aux coordonnées</b>
+                    <span>{coordinates.lat.toFixed(6)}, {coordinates.lng.toFixed(6)}</span>
+                  </button>
+                </li>
+              )}
+              {coordinateError && (
+                <li className="searchpop__none searchpop__error" role="alert">
+                  <Crosshair size={12} /> {coordinateError}
+                </li>
+              )}
+              {borneResults.map((borne) => (
+                <li key={`borne-${borne.id}`}>
+                  <button onClick={() => goToBorne(borne)}>
+                    <b><MapPin size={12} /> {borne.name}</b>
+                    <span>Borne GPS · {borne.lat.toFixed(5)}, {borne.lng.toFixed(5)}</span>
+                  </button>
+                </li>
+              ))}
+              {placeResults.map((result) => (
+                <li key={`place-${result.key}`}>
+                  <button onClick={() => {
+                    setSearchedLocation(null);
+                    flyTo({ bounds: result.bounds });
+                    setQ('');
+                    setSearchOpen(false);
+                    placeSearchInput.current?.blur();
+                  }}>
+                    <b>{result.label}</b><span>{result.sub}</span>
+                  </button>
+                </li>
+              ))}
+              {!coordinates && !coordinateError && !borneResults.length && !placeResults.length && (
+                <li>
+                  <button onClick={() => void searchCity()} disabled={citySearchLoading}>
+                    <b><Search size={12} /> {citySearchLoading ? 'Recherche en cours…' : `Rechercher « ${q.trim()} »`}</b>
+                    <span>Ville ou lieu avec Google Maps</span>
+                  </button>
+                </li>
+              )}
+              {!hasSearchResult && !citySearchLoading && !citySearchError && (
+                <li className="searchpop__none">Choisissez une ville proposée ou lancez la recherche Google Maps.</li>
+              )}
+            </ul>
+          )}
+        </div>,
+        placeSearchTarget,
+      )}
+
+      <div className={`maptools ${autoSearchOpen ? 'maptools--autosearch' : ''} ${geminiOpen ? 'maptools--gemini' : ''}`}>
+        <div className="map-view-controls" aria-label="Fond de carte et zoom">
+          <div className="basemap-picker glass" role="group" aria-label="Choisir le fond de carte">
+            <button
+              className={`basemap-option basemap-option--satellite ${basemap === 'satellite' ? 'basemap-option--active' : ''}`}
+              onClick={() => setBasemap('satellite')}
+              aria-pressed={basemap === 'satellite'}
+              aria-label="Fond satellite"
+            >
+              <span>Satellite</span>
+            </button>
+            <button
+              className={`basemap-option basemap-option--map ${basemap === 'plan' ? 'basemap-option--active' : ''}`}
+              onClick={() => setBasemap('plan')}
+              aria-pressed={basemap === 'plan'}
+              aria-label="Fond carte"
+            >
+              <span>Carte</span>
+            </button>
           </div>
-          <button className="tool" data-tip="Vue nationale" aria-label="Retour à l'emprise nationale" onClick={() => flyTo({ bounds: NATIONAL })}><Home size={18} /></button>
-          <button className={`tool ${basemap === 'satellite' ? 'tool--on' : ''}`} data-tip={basemap === 'plan' ? 'Fond satellite' : 'Fond plan'} aria-label="Basculer plan / satellite" onClick={() => setBasemap(basemap === 'plan' ? 'satellite' : 'plan')}><Layers size={18} /></button>
+          <button
+            className="national-overview"
+            onClick={() => flyTo({ bounds: NATIONAL })}
+            aria-label="Revenir à la vue nationale de Madagascar"
+            title="Vue nationale de Madagascar · contour © OpenStreetMap contributors (ODbL)"
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <defs>
+                <clipPath id="madagascar-overview-clip">
+                  <polygon points={MADAGASCAR_OUTLINE.map(overviewPoint).join(' ')} />
+                </clipPath>
+              </defs>
+              <polygon
+                className="national-overview__island"
+                points={MADAGASCAR_OUTLINE.map(overviewPoint).join(' ')}
+              />
+              <rect
+                className="national-overview__viewport"
+                x={overviewBox.x}
+                y={overviewBox.y}
+                width={overviewBox.width}
+                height={overviewBox.height}
+                clipPath="url(#madagascar-overview-clip)"
+              />
+            </svg>
+          </button>
+        </div>
+        <div className="toolgroup glass" role="group" aria-label="Outils de carte">
           <button className={`tool ${showCoverage ? 'tool--on' : ''}`} data-tip="Couverture des analyses" aria-label="Afficher la couverture des analyses" onClick={() => setShowCoverage(!showCoverage)}><Crosshair size={18} /></button>
           {onMapPage && !drawing && (
             <button
@@ -870,52 +1104,6 @@ export default function MapToolbar({ onAnalyze, canLaunch }: { onAnalyze?: () =>
           {/* Bouton temporairement masqué ; le dessin de zone reste accessible depuis les commandes existantes. */}
           {!drawing && <button className="tool" data-tip="Tracer une parcelle manuellement" aria-label="Tracer une parcelle manuellement" onClick={startParcelDraw}><Waypoints size={18} /></button>}
         </div>
-
-        {searchOpen && (
-          <div className="searchpop glass">
-            <Search size={15} />
-            <input
-              autoFocus
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Borne, lieu ou latitude, longitude…"
-              aria-label="Rechercher une borne, un lieu ou des coordonnées"
-            />
-            {q && (
-              <ul className="searchpop__results">
-                {coordinates && (
-                  <li>
-                    <button onClick={() => goToCoordinates(coordinates)}>
-                      <b><Navigation size={12} /> Aller aux coordonnées</b>
-                      <span>{coordinates.lat.toFixed(6)}, {coordinates.lng.toFixed(6)}</span>
-                    </button>
-                  </li>
-                )}
-                {coordinateError && (
-                  <li className="searchpop__none searchpop__error" role="alert">
-                    <Crosshair size={12} /> {coordinateError}
-                  </li>
-                )}
-                {borneResults.map((borne) => (
-                  <li key={`borne-${borne.id}`}>
-                    <button onClick={() => goToBorne(borne)}>
-                      <b><MapPin size={12} /> {borne.name}</b>
-                      <span>Borne GPS · {borne.lat.toFixed(5)}, {borne.lng.toFixed(5)}</span>
-                    </button>
-                  </li>
-                ))}
-                {placeResults.map((r) => (
-                  <li key={`place-${r.key}`}>
-                    <button onClick={() => { setSearchedLocation(null); flyTo({ bounds: r.bounds }); setQ(''); setSearchOpen(false); }}>
-                      <b>{r.label}</b><span>{r.sub}</span>
-                    </button>
-                  </li>
-                ))}
-                {!hasSearchResult && <li className="searchpop__none">Aucune borne ni lieu trouvé.</li>}
-              </ul>
-            )}
-          </div>
-        )}
 
         {autoSearchOpen && (
           <section className="autosearch glass" aria-label="Recherche automatique de parcelles et d’orge">

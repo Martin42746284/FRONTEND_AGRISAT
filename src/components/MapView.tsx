@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GoogleMap, useJsApiLoader } from '@react-google-maps/api';
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, useApp } from '../store/useApp';
 import { computeStyle } from '../lib/style';
@@ -112,6 +112,7 @@ export default function MapView() {
   // franchissement d'un palier, pas à chaque cran de molette.
   const zoomBoost = strokeBoostForZoom(mapZoom);
   const basemap = useApp((s) => s.basemap);
+  const initialBasemap = useRef(basemap).current;
 
   const showCoverage = useApp((s) => s.showCoverage);
   const fly = useApp((s) => s.fly);
@@ -180,7 +181,9 @@ export default function MapView() {
   latest.current.bornePlacement = bornePlacement;
   const center = useMemo(() => ({ lat: DEFAULT_MAP_CENTER[0], lng: DEFAULT_MAP_CENTER[1] }), []);
   const mapOptions = useMemo<google.maps.MapOptions>(() => ({
-    mapTypeId: basemap === 'satellite' ? 'satellite' : 'roadmap',
+    // Utiliser le fond initial à la création; les changements suivants sont
+    // appliqués directement par useLayoutEffect pour éviter un double setOptions.
+    mapTypeId: initialBasemap === 'satellite' ? 'satellite' : 'roadmap',
     minZoom: 5,
     maxZoom: 22,
     zoomControl: false,
@@ -190,7 +193,7 @@ export default function MapView() {
     fullscreenControl: false,
     clickableIcons: false,
     gestureHandling: 'greedy',
-  }), [basemap]);
+  }), [initialBasemap]);
 
   // Carte, clics de dessin et suivi du centre/zoom (utilisé par la capture Gemini).
   useEffect(() => {
@@ -444,8 +447,10 @@ export default function MapView() {
   }, [bornePlacement, map]);
 
   // Fond de carte Google : imagerie satellite ou plan routier.
-  useEffect(() => {
-    if (map) map.setMapTypeId(basemap === 'satellite' ? 'satellite' : 'roadmap');
+  useLayoutEffect(() => {
+    if (!map) return;
+    const mapTypeId = basemap === 'satellite' ? 'satellite' : 'roadmap';
+    if (map.getMapTypeId() !== mapTypeId) map.setMapTypeId(mapTypeId);
   }, [basemap, map]);
 
   // Ouverture : cadrer la carte sur TOUTES les parcelles chargées.

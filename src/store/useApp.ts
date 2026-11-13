@@ -490,7 +490,9 @@ export const useApp = create<State>()(
           colorsByUser: s.user ? { ...s.colorsByUser, [s.user.id]: { ...DEFAULT_COLORS } } : s.colorsByUser,
         })),
       setThreshold: (v) => set({ threshold: v }),
-      setBasemap: (b) => set({ basemap: b }),
+      setBasemap: (b) => {
+        if (get().basemap !== b) set({ basemap: b });
+      },
       setReadability: (v) => set({ readability: v }),
       setShowCoverage: (v) => set({ showCoverage: v }),
       // Changer de sélection (ou fermer la fiche) met fin à une édition ou à une

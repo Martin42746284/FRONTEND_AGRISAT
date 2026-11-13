@@ -59,7 +59,10 @@ export default function MapPage() {
       <MapView />
 
       <section className="parambar glass" aria-label="Paramètres d'affichage">
-        <div className="parambar__chips"><CultureRail layout="row" /></div>
+        <div className="parambar__chips">
+          <CultureRail layout="row" />
+          <div id="map-place-search-slot" className="parambar__search-slot" />
+        </div>
         <div className="parambar__ctrl">
           <div className="seg" role="group" aria-label="Mode d'affichage">
             {MODES.map((m) => (
