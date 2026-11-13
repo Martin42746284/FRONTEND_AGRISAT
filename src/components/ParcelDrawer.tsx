@@ -237,6 +237,7 @@ export default function ParcelDrawer({ onAnalyze, canLaunch }: { onAnalyze?: () 
   const select = useApp((s) => s.select);
   const editingParcelId = useApp((s) => s.editingParcelId);
   const editingCoords = useApp((s) => s.editingCoords);
+  const editSaving = useApp((s) => s.editSaving);
   const splitParcelId = useApp((s) => s.splitParcelId);
   const splitDraft = useApp((s) => s.splitDraft);
   const splitSaving = useApp((s) => s.splitSaving);
@@ -299,8 +300,11 @@ const launchAllowed = canLaunch !== false;
             <dd className="big">{fmtAre(ringAreaHa(editingCoords))}</dd>
           </dl>
           <div className="actions">
-            <button className="btn btn--primary" onClick={saveEditParcel}><Check size={14} /> Valider le contour</button>
-            <button className="btn" onClick={cancelEditParcel}><X size={14} /> Annuler</button>
+            <button className="btn btn--primary" onClick={saveEditParcel} disabled={editSaving}>
+              {editSaving ? <Loader2 size={14} className="spin" /> : <Check size={14} />}
+              {editSaving ? 'Enregistrement…' : 'Valider le contour'}
+            </button>
+            <button className="btn" onClick={cancelEditParcel} disabled={editSaving}><X size={14} /> Annuler</button>
           </div>
         </div>
       )}

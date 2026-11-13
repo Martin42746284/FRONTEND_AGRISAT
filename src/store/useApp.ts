@@ -217,6 +217,8 @@ interface State {
   editingParcelId: string | null;
   /** Sommets en cours de déplacement — recopiés au save dans `parcels`. */
   editingCoords: LatLng[] | null;
+  /** Une écriture du contour est en cours. */
+  editSaving: boolean;
 
   /**
    * Scission manuelle : parcelle en cours de découpe et ligne de coupe tracée.
@@ -255,7 +257,7 @@ interface State {
   startEditParcel: (id: string) => void;
   setEditingCoords: (coords: LatLng[]) => void;
   cancelEditParcel: () => void;
-  saveEditParcel: () => void;
+  saveEditParcel: () => Promise<void>;
 
   startDraw: () => void; startParcelDraw: () => void; addDraftPoint: (p: LatLng) => void; undoDraft: () => void;
   finishDraw: () => void; cancelDraw: () => void; clearManualParcelDraft: () => void; addManualParcel: (p: Parcel) => void; setZone: (z: LatLng[] | null) => void;
@@ -382,6 +384,7 @@ export const useApp = create<State>()(
       automaticSearches: [],
       editingParcelId: null,
       editingCoords: null,
+      editSaving: false,
       splitParcelId: null,
       splitDraft: [],
       splitSaving: false,
@@ -506,6 +509,7 @@ export const useApp = create<State>()(
 
       startEditParcel: (id) => {
         const s = get();
+        if (s.editSaving) return;
         const parcel = s.parcels.find((p) => p.id === id);
         if (!parcel) return;
         if (!s.user || !ROLES[s.user.role].can.correct) {
@@ -523,11 +527,13 @@ export const useApp = create<State>()(
       },
       setEditingCoords: (coords) => set({ editingCoords: coords }),
       cancelEditParcel: () => {
+        if (get().editSaving) return;
         set({ editingParcelId: null, editingCoords: null });
         get().toast('Édition annulée — contour inchangé.', 'info');
       },
-      saveEditParcel: () => {
+      saveEditParcel: async () => {
         const s = get();
+        if (s.editSaving) return;
         const id = s.editingParcelId;
         const coords = s.editingCoords;
         if (!id || !coords) return;
@@ -537,17 +543,73 @@ export const useApp = create<State>()(
         }
         const before = s.parcels.find((p) => p.id === id);
         if (!before) {
-          set({ editingParcelId: null, editingCoords: null });
+          set({ editingParcelId: null, editingCoords: null, editSaving: false });
           return;
         }
         const centroid = centroidOf(coords);
         const areaHa = ringAreaHa(coords);
-        set({
-          parcels: s.parcels.map((p) =>
-            p.id === id ? { ...p, coords, centroid, areaHa } : p),
+        set({ editSaving: true });
+
+        let savedId = id;
+        try {
+          if (isDatabaseParcelId(id)) {
+            await api.updateParcelGeometry(id, {
+              coordinates: coords.map(([lat, lng]) => ({ lat, lng })),
+              center_lat: centroid[0],
+              center_lng: centroid[1],
+              surface_ha: areaHa,
+            });
+          } else {
+            // Un contour automatique n'a pas encore d'identifiant en base : on
+            // enregistre sa version corrigée et marque l'ancienne empreinte
+            // comme supprimée pour éviter qu'elle réapparaisse au rechargement.
+            const today = new Date().toLocaleDateString('fr-FR');
+            const row = await api.createParcel(parcelCreatePayload(before, coords, centroid, areaHa, {
+              label: `Contour modifié le ${today}`,
+              dataSource: before.dataSource ?? SPLIT_PARCEL_SOURCE,
+              verdict: 'Contour modifié manuellement',
+              details: 'Contour ajusté par un utilisateur.',
+              notes: `Contour modifié manuellement (${before.id}).`,
+              saison: s.filters.seasonId,
+              keepCulture: true,
+            }));
+            savedId = String((row as { id?: unknown }).id ?? '');
+            if (!isDatabaseParcelId(savedId)) throw new Error('identifiant de la parcelle enregistrée absent');
+
+            try {
+              await api.createParcel(parcelCreatePayload(before, before.coords, before.centroid, before.areaHa, {
+                label: '',
+                dataSource: REJECTED_PARCEL_SOURCE,
+                verdict: 'Contour automatique supprimé',
+                details: 'Ancien contour remplacé par une modification manuelle.',
+                notes: 'Contour automatique remplacé par l’utilisateur.',
+                saison: null,
+                keepCulture: false,
+              }));
+            } catch (error) {
+              try { await api.deleteParcel(savedId); }
+              catch (cleanupError) {
+                console.warn('[AgriSat] Nettoyage du contour modifié impossible :', cleanupError);
+              }
+              throw error;
+            }
+          }
+        } catch (error) {
+          console.warn('[AgriSat] Enregistrement du contour impossible :', error);
+          set({ editSaving: false });
+          get().toast('Enregistrement impossible : le contour enregistré reste inchangé. Réessayez.', 'danger');
+          return;
+        }
+
+        set((st) => ({
+          parcels: st.parcels.map((p) =>
+            p.id === id ? { ...p, id: savedId, coords, centroid, areaHa } : p),
+          ...(st.selectedId === id ? { selectedId: savedId } : {}),
+          ...(isDatabaseParcelId(id) ? {} : { rejectedParcels: addRejection(st.rejectedParcels, before) }),
           editingParcelId: null,
           editingCoords: null,
-        });
+          editSaving: false,
+        }));
         get().logAudit('Modification du contour', `Parcelle ${id}`);
         get().toast(
           `Contour de ${id} mis à jour : ${before.areaHa.toFixed(2)} → ${areaHa.toFixed(2)} ha.`,
