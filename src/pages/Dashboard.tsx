@@ -702,7 +702,7 @@ export default function Dashboard() {
         </section>
 
         {/* SECTION : 2 CARTES DE GRAPHIQUES CONFORMES À LA MAQUETTE */}
-        <section className="dash-bottom-grid-mockup" style={{ marginTop: 110 }}>
+        <section className="dash-bottom-grid-mockup" style={{ marginTop: 16 }}>
           {/* Superficie par culture */}
           <div className="dash-bottom-card">
             <div className="dash-bottom-card__head">
