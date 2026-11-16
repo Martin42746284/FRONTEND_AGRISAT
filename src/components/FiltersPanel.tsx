@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { Filter, RotateCcw, X } from 'lucide-react';
 import { useApp } from '../store/useApp';
 import { AREA_MAX, SEASONS, STATUS_LABEL } from '../data/constants';
 import type { Status } from '../types';
@@ -34,8 +34,13 @@ export default function FiltersPanel({ withCultures, floating, onClose }: { with
 
   return (
     <aside className={`filters ${floating ? 'filters--float glass' : ''}`} aria-label="Filtres">
+      {withCultures && !floating && (
+        <div className="filters__brand">
+          <img src="/logo_malto_sans_fond.png" alt="MALTO cartographie agricole" />
+        </div>
+      )}
       <div className="filters__head">
-        <h2>Filtres</h2>
+        <div className="filters__head-title"><Filter size={14} /><h2>Filtres</h2></div>
         <button className="link-btn" onClick={reset}><RotateCcw size={13} /> Réinitialiser</button>
         {floating && onClose && <button className="icon-btn" onClick={onClose} aria-label="Fermer les filtres"><X size={18} /></button>}
       </div>
@@ -123,6 +128,7 @@ export default function FiltersPanel({ withCultures, floating, onClose }: { with
           </label>
         </div>
       </section>
+      {withCultures && !floating && <div className="filters__bottom-art" aria-hidden="true" />}
     </aside>
   );
 }

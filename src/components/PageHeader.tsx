@@ -86,7 +86,6 @@ export default function PageHeader() {
     <div className={`pageheader ${isParcels ? 'pageheader--parcels' : ''}`}>
       {isParcels ? (
         <div className="pageheader__identity">
-          <img src="/logo_malto_sans_fond.png" alt="MALTO cartographie agricole" />
           <div>
             <h1>Parcelles</h1>
             <ParcelsSummary />
