@@ -100,6 +100,7 @@ function locationInfo(title: string, lat: number, lng: number, kind: 'borne' | '
 
 export default function MapView() {
   const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [mapTransitioning, setMapTransitioning] = useState(false);
   const parcels = useApp((s) => s.parcels);
   const communes = useApp((s) => s.communes);
   const regions = useApp((s) => s.regions);
@@ -447,6 +448,12 @@ export default function MapView() {
   }, [bornePlacement, map]);
 
   // Fond de carte Google : imagerie satellite ou plan routier.
+  useEffect(() => {
+    setMapTransitioning(true);
+    const timer = window.setTimeout(() => setMapTransitioning(false), 440);
+    return () => window.clearTimeout(timer);
+  }, [basemap]);
+
   useLayoutEffect(() => {
     if (!map) return;
     const mapTypeId = basemap === 'satellite' ? 'satellite' : 'roadmap';
@@ -1058,7 +1065,7 @@ export default function MapView() {
   return (
     <GoogleMap
       mapContainerStyle={MAP_CONTAINER_STYLE}
-      mapContainerClassName={`map${readability ? ' map--readable' : ''}`}
+      mapContainerClassName={`map${readability ? ' map--readable' : ''}${mapTransitioning ? ' map--basemap-switching' : ''}`}
       center={center}
       zoom={DEFAULT_MAP_ZOOM}
       options={mapOptions}
